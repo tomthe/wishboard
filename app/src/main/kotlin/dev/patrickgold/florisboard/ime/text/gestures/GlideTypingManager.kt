@@ -19,6 +19,12 @@ package dev.patrickgold.florisboard.ime.text.gestures
 import android.content.Context
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
 import dev.patrickgold.florisboard.ime.nlp.WordSuggestionCandidate
+import dev.patrickgold.florisboard.editorInstance
+import dev.patrickgold.florisboard.ime.swipecollect.SwipeCollector
+import dev.patrickgold.florisboard.ime.swipecollect.UsageLog
+import dev.patrickgold.florisboard.ime.swipeneural.Candidate
+import dev.patrickgold.florisboard.ime.swipeneural.GlideAlternativeCandidate
+import dev.patrickgold.florisboard.ime.swipeneural.NeuralGlide
 import dev.patrickgold.florisboard.ime.text.keyboard.TextKey
 import dev.patrickgold.florisboard.keyboardManager
 import dev.patrickgold.florisboard.nlpManager
@@ -37,20 +43,101 @@ import kotlin.math.min
 class GlideTypingManager(context: Context) : GlideTypingGesture.Listener {
     companion object {
         private const val MAX_SUGGESTION_COUNT = 8
+        private const val LOGGED_CANDIDATES = 10
     }
 
     private val prefs by FlorisPreferenceStore
     private val keyboardManager by context.keyboardManager()
     private val nlpManager by context.nlpManager()
     private val subtypeManager by context.subtypeManager()
+    private val editorInstance by context.editorInstance()
 
     private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
     private var glideTypingClassifier = StatisticalGlideTypingClassifier(context)
     private var lastTime = System.currentTimeMillis()
 
+    // [swipe-neural] one decode at a time, in the order the glides were made, so words are committed in order
+    private val neuralDispatcher = Dispatchers.Default.limitedParallelism(1)
+
+    init {
+        NeuralGlide.ensureLoaded(context)
+        UsageLog.init(context)
+    }
+
     override fun onGlideComplete(data: GlideTypingGesture.Detector.PointerData) {
+        if (SwipeCollector.isActive) {
+            // [swipe-collect] the collector stores the gesture itself from the raw touch events; commit nothing
+            glideTypingClassifier.clear()
+            return
+        }
+        val neuralGesture = NeuralGlide.takeGestureIfUsable()
+        if (neuralGesture != null) {
+            // [swipe-neural] decode with our model; if that fails for any reason, FlorisBoard's own classifier takes over
+            scope.launch(neuralDispatcher) {
+                val textBefore = try {
+                    withContext(Dispatchers.Main) { editorInstance.activeContent.textBeforeSelection.takeLast(300) }
+                } catch (e: Throwable) {
+                    ""
+                }
+                // [swipe-collect] decode a few more than the bar shows, for the usage log
+                val cands = NeuralGlide.decode(neuralGesture, textBefore, LOGGED_CANDIDATES)
+                val words = cands?.take(MAX_SUGGESTION_COUNT)?.map { it.word }
+                // a compound swiped in two goes: offer the joined form ("Flaschen" + "pfand")
+                val join = words?.let { NeuralGlide.joinedForm(textBefore, it.first()) }
+                withContext(Dispatchers.Main) {
+                    if (words == null) {
+                        logSwipe(neuralGesture, textBefore, null, null, null)
+                        updateSuggestionsAsync(MAX_SUGGESTION_COUNT, true) {
+                            glideTypingClassifier.clear()
+                        }
+                    } else {
+                        try {
+                            // commitGesture only changes case when shift or caps lock is active, so our capitalisation survives
+                            val inText = keyboardManager.fixCase(words.first())
+                            keyboardManager.commitGesture(words.first())
+                            val swipeId = logSwipe(neuralGesture, textBefore, cands, inText, join)
+                            // the other candidates go to the bar above the keys; tapping one replaces the word
+                            val all = (listOf(inText) + words.drop(1)).distinct()
+                            if (join != null) {
+                                // the alternatives then cover both words, so the joined form can replace them,
+                                // and tapping "Flaschen pfand" afterwards splits the word again. If the text does
+                                // not end in exactly these two words, replacing fails safely and the bar drops them.
+                                val prev = join.first
+                                val span = "$prev $inText"
+                                val joined = join.second
+                                val spanAll = (listOf(span, joined) + all.drop(1).map { "$prev $it" }).distinct()
+                                nlpManager.suggestGlideAlternatives(span, GlideAlternativeCandidate.listFor(span, spanAll, swipeId))
+                            } else {
+                                nlpManager.suggestGlideAlternatives(inText, GlideAlternativeCandidate.listFor(inText, all, swipeId))
+                            }
+                        } catch (e: Throwable) {
+                            // never take the keyboard down because of the prototype
+                        }
+                        glideTypingClassifier.clear()
+                    }
+                }
+            }
+            return
+        }
         updateSuggestionsAsync(MAX_SUGGESTION_COUNT, true) {
             glideTypingClassifier.clear()
+        }
+    }
+
+    /** [swipe-collect] Usage log entry for a decoded swipe (no-op unless the user enabled the log). Main thread. */
+    private fun logSwipe(
+        gesture: NeuralGlide.Gesture,
+        textBefore: String,
+        cands: List<Candidate>?,
+        committed: String?,
+        join: Pair<String, String>?,
+    ): Long {
+        return try {
+            UsageLog.recordSwipe(
+                gesture.points, gesture.maxPointers, gesture.layout, textBefore, cands, committed, join, NeuralGlide.modelId,
+            )
+        } catch (e: Throwable) {
+            -1L
         }
     }
 
@@ -62,6 +149,16 @@ class GlideTypingManager(context: Context) : GlideTypingGesture.Listener {
         val normalized = GlideTypingGesture.Detector.Position(point.x, point.y)
 
         this.glideTypingClassifier.addGesturePoint(normalized)
+
+        if (SwipeCollector.isActive) {
+            // [swipe-collect] no word preview while recording, it would influence how the user swipes
+            return
+        }
+
+        if (NeuralGlide.isReady) {
+            // [swipe-neural] the stock classifier's preview would show different words than we commit
+            return
+        }
 
         val time = System.currentTimeMillis()
         if (prefs.glide.showPreview.get() && time - lastTime > prefs.glide.previewRefreshDelay.get()) {

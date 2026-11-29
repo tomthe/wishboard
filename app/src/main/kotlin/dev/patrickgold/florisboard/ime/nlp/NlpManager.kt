@@ -18,6 +18,7 @@ package dev.patrickgold.florisboard.ime.nlp
 
 import android.content.Context
 import android.os.SystemClock
+import dev.patrickgold.florisboard.ime.swipeneural.NeuralGlide
 import android.util.LruCache
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
 import dev.patrickgold.florisboard.clipboardManager
@@ -192,6 +193,7 @@ class NlpManager(context: Context) {
         prefs.suggestion.enabled.get()
             || prefs.emoji.suggestionEnabled.get()
             || providerForcesSuggestionOn(subtypeManager.activeSubtype)
+            || NeuralGlide.isReady // [swipe-neural] the bar above the keys shows the swipe alternatives
 
     fun suggest(subtype: Subtype, content: EditorContent) {
         val reqTime = SystemClock.uptimeMillis()
@@ -231,6 +233,44 @@ class NlpManager(context: Context) {
                 }
             }
         }
+    }
+
+    // [swipe-neural] Alternatives for the word a glide just committed. They are kept apart from the
+    // provider suggestions, because those are refreshed (to nothing) by the commit itself.
+    @Volatile
+    private var glideWord: String? = null
+
+    @Volatile
+    private var glideAlternatives: List<SuggestionCandidate> = emptyList()
+
+    @Volatile
+    private var glideSetTime = 0L
+
+    fun suggestGlideAlternatives(wordInText: String, alternatives: List<SuggestionCandidate>) {
+        glideWord = wordInText
+        glideAlternatives = alternatives
+        glideSetTime = SystemClock.uptimeMillis()
+        scope.launch { assembleCandidates() }
+        scope.launch {
+            // the editor reports the committed text a moment later: look again then
+            kotlinx.coroutines.delay(500)
+            assembleCandidates()
+        }
+    }
+
+    /** The alternatives, as long as the swiped word is still what stands before the cursor. */
+    private fun currentGlideAlternatives(): List<SuggestionCandidate> {
+        val word = glideWord ?: return emptyList()
+        val fresh = SystemClock.uptimeMillis() - glideSetTime < 400
+        val stillThere = try {
+            editorInstance.activeContent.textBeforeSelection.endsWith(word)
+        } catch (e: Throwable) {
+            false
+        }
+        if (fresh || stillThere) return glideAlternatives
+        glideWord = null
+        glideAlternatives = emptyList()
+        return emptyList()
     }
 
     fun suggestDirectly(suggestions: List<SuggestionCandidate>) {
@@ -285,7 +325,8 @@ class NlpManager(context: Context) {
                         allowPossiblyOffensive = !prefs.suggestion.blockPossiblyOffensive.get(),
                         isPrivateSession = keyboardManager.activeState.isIncognitoMode,
                     ).ifEmpty {
-                        buildList {
+                        val glide = currentGlideAlternatives()
+                        if (glide.isNotEmpty()) glide else buildList {
                             internalSuggestionsGuard.withLock {
                                 addAll(internalSuggestions.second)
                             }

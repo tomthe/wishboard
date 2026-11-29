@@ -109,6 +109,29 @@
             </intent-filter>
         </activity-alias>
 
+        <!-- [swipe-collect] Prompted swipe data collection, not part of upstream FlorisBoard -->
+        <activity
+            android:name="dev.patrickgold.florisboard.ime.swipecollect.SwipeCollectActivity"
+            android:icon="@mipmap/floris_app_icon"
+            android:label="Swipe Collector"
+            android:taskAffinity="${applicationId}.swipecollect"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar"
+            android:windowSoftInputMode="adjustResize|stateAlwaysVisible"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+
+        <!-- [swipe-collect] Opt-in usage log (switch, share, delete), opened from the settings home screen -->
+        <activity
+            android:name="dev.patrickgold.florisboard.ime.swipecollect.UsageLogActivity"
+            android:label="@string/swipe_log_title"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar"
+            android:exported="false"/>
+
         <!-- Crash Dialog Activity -->
         <activity
             android:name="dev.patrickgold.florisboard.lib.crashutility.CrashDialogActivity"

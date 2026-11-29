@@ -26,6 +26,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import org.florisboard.lib.kotlin.collectLatestIn
@@ -67,6 +69,26 @@ class SubtypeManager(context: Context) {
             }
             subtypes = list
             evaluateActiveSubtype(list)
+            if (list.isEmpty()) addGermanDefault()
+        }
+    }
+
+    /**
+     * [swipe-neural] Without any configured language FlorisBoard would fall back to English QWERTY. This fork
+     * is German-first: add the German (Germany) preset, i.e. QWERTZ, once the presets are loaded.
+     */
+    private fun addGermanDefault() = scope.launch {
+        try {
+            val presets = withTimeoutOrNull(15_000) {
+                keyboardManager.resources.subtypePresets.first { it.isNotEmpty() }
+            } ?: return@launch
+            if (subtypes.isNotEmpty()) return@launch
+            val preset = presets.find { it.locale == FlorisLocale.from("de", "DE") }
+                ?: presets.find { it.locale.language == "de" }
+                ?: return@launch
+            addSubtype(preset.toSubtype())
+        } catch (e: Throwable) {
+            flogDebug { "could not add the German default subtype: $e" }
         }
     }
 

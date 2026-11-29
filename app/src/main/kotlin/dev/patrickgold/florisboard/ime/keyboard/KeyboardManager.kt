@@ -46,6 +46,10 @@ import dev.patrickgold.florisboard.ime.input.InputShiftState
 import dev.patrickgold.florisboard.ime.nlp.ClipboardSuggestionCandidate
 import dev.patrickgold.florisboard.ime.nlp.PunctuationRule
 import dev.patrickgold.florisboard.ime.nlp.SuggestionCandidate
+import dev.patrickgold.florisboard.ime.swipeneural.GlideAlternativeCandidate
+import dev.patrickgold.florisboard.ime.swipeneural.NeuralGlide
+import dev.patrickgold.florisboard.ime.swipecollect.UsageLog
+import dev.patrickgold.florisboard.ime.nlp.WordSuggestionCandidate
 import dev.patrickgold.florisboard.ime.popup.PopupMappingComponent
 import dev.patrickgold.florisboard.ime.text.composing.Composer
 import dev.patrickgold.florisboard.ime.text.gestures.SwipeAction
@@ -281,13 +285,55 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
         }
     }
 
-    fun commitCandidate(candidate: SuggestionCandidate) {
+    fun commitCandidate(candidate: SuggestionCandidate, fromBar: Boolean = false) {
         scope.launch {
             candidate.sourceProvider?.notifySuggestionAccepted(subtypeManager.activeSubtype, candidate)
         }
         when (candidate) {
             is ClipboardSuggestionCandidate -> editorInstance.commitClipboardItem(candidate.clipboardItem)
-            else -> editorInstance.commitCompletion(candidate)
+            is GlideAlternativeCandidate -> {
+                // [swipe-neural] swap the word the glide committed for the tapped alternative
+                val now = candidate.text.toString()
+                val ok = editorInstance.replaceGlideWord(candidate.replaces, candidate)
+                if (ok) {
+                    nlpManager.suggestGlideAlternatives(now, GlideAlternativeCandidate.listFor(now, candidate.all, candidate.swipeId))
+                    onWordPickedFromBar(now)
+                } else if (!candidate.replaces.contains(' ') && !candidate.text.contains(' ')) {
+                    editorInstance.commitCompletion(candidate)
+                    onWordPickedFromBar(now)
+                }   // a joined or split compound whose words are no longer before the cursor: nothing to do
+                try {
+                    UsageLog.recordPick(candidate.swipeId, candidate.replaces, now, ok) // [swipe-collect]
+                } catch (e: Throwable) {
+                    // the log must never disturb typing
+                }
+            }
+            else -> {
+                if (candidate is WordSuggestionCandidate) {
+                    val text = candidate.text.toString()
+                    try {
+                        // [swipe-collect] auto-commits (on space) are logged too, but only taps teach the dictionary
+                        UsageLog.recordSuggestionPick(text, editorInstance.activeContent.textBeforeSelection, auto = !fromBar)
+                    } catch (e: Throwable) {
+                        // the log must never disturb typing
+                    }
+                    if (fromBar) onWordPickedFromBar(text)
+                }
+                editorInstance.commitCompletion(candidate)
+            }
+        }
+    }
+
+    /**
+     * [swipe-neural] A word the user chose in the suggestion bar goes into the user dictionary (not in
+     * incognito mode), which makes the swipe decoder prefer it.
+     */
+    private fun onWordPickedFromBar(word: String) {
+        if (activeState.isIncognitoMode || word.contains(' ')) return
+        try {
+            NeuralGlide.learnPickedWord(word, subtypeManager.activeSubtype.primaryLocale)
+        } catch (e: Throwable) {
+            // not essential
         }
     }
 

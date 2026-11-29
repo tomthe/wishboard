@@ -61,3 +61,8 @@ debug/
 target/
 **/*.rs.bk
 *.pdb
+
+# [swipe-neural] Wishboard model files: published as release assets, installed by tools/install_assets.sh
+# of the research repository (wishboard-research)
+app/src/main/assets/swipe_neural/
+app/src/test/resources/swipe_neural/

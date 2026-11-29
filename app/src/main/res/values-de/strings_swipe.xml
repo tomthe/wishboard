@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [swipe-neural] Deutsche Texte des Swipe-Tastatur-Forks (nicht über FlorisBoards Crowdin verwaltet). -->
+<resources>
+    <!-- Einstellungen: Startseite -->
+    <string name="swipe_home_group_typing">Tippen</string>
+    <string name="swipe_home_localization_summary">Zwischen welchen Sprachen und Tastaturlayouts du wechselst</string>
+    <string name="swipe_home_gestures_title">Wischen &amp; Gesten</string>
+    <string name="swipe_home_gestures_summary">Wischtippen ein/aus, Spur, Wischgesten auf Leer- und Löschtaste</string>
+    <string name="swipe_home_typing_title">Vorschläge &amp; Korrekturen</string>
+    <string name="swipe_home_typing_summary">Vorschlagsleiste, Großschreibung, automatisches Leerzeichen, dein Wörterbuch</string>
+    <string name="swipe_home_group_look">Aussehen &amp; Bedienung</string>
+    <string name="swipe_home_theme_summary">Farben, Tag- und Nachtdesign</string>
+    <string name="swipe_home_keyboard_title">Tasten, Größe &amp; Ton</string>
+    <string name="swipe_home_keyboard_summary">Zahlenreihe, Tastenhöhe und -abstand, langes Drücken, Ton und Vibration</string>
+    <string name="swipe_home_group_research">Wischtippen verbessern helfen</string>
+    <string name="swipe_home_usage_log_title">Nutzungsprotokoll</string>
+    <string name="swipe_home_usage_log_summary">Wischwörter und Korrekturen beim normalen Tippen aufzeichnen und die Datei dann teilen</string>
+    <string name="swipe_home_collector_title">Wischwörter sammeln</string>
+    <string name="swipe_home_collector_summary">Vorgegebene Sätze wischen, um Trainingsdaten aufzunehmen</string>
+    <string name="swipe_home_more_title">Mehr</string>
+    <string name="swipe_home_more_summary">Zwischenablage, Emojis, Erweiterungen, Sicherung, Erweitert, Info</string>
+
+    <!-- Seite "Mehr" -->
+    <string name="swipe_more_clipboard_summary">Verlauf und Vorschläge der Zwischenablage</string>
+    <string name="swipe_more_media_summary">Hautfarbe, Emoji-Verlauf und Emoji-Vorschläge</string>
+    <string name="swipe_more_ext_summary">Zusätzliche Designs, Layouts und Sprachpakete importieren</string>
+    <string name="swipe_more_other_summary">Sichern und Wiederherstellen, Hardwaretastatur, Design und Sprache dieser Einstellungen</string>
+
+    <!-- Seite Tippen -->
+    <string name="swipe_typing_info">Nach dem Wischen zeigt die Vorschlagsleiste die anderen Wörter, die der Decoder erwogen hat: Tippe eines an, um das gewischte Wort zu ersetzen. Beim Tippen von Buchstaben schlägt die Leiste Wortergänzungen vor (nur Deutsch). Wörter, die du in der Leiste antippst, kommen in dein Wörterbuch. Eine Rechtschreibprüfung gibt es nicht.</string>
+    <string name="swipe_typing_group_bar">Vorschlagsleiste &amp; Wörterbuch</string>
+    <string name="swipe_typing_smartbar_summary">Aufbau der Leiste über den Tasten</string>
+    <string name="swipe_typing_dictionary_summary">Deine eigenen Wörter, auch die in der Leiste gewählten</string>
+
+    <!-- Nutzungsprotokoll -->
+    <string name="swipe_log_title">Nutzungsprotokoll</string>
+    <string name="swipe_log_info">Hilft, die Wischerkennung zu verbessern. Solange es eingeschaltet ist, schreibt die Tastatur in eine Datei auf diesem Handy:\n• jedes gewischte Wort (Fingerweg, Tastenpositionen, die Wörter, die der Decoder erwogen hat, und das Wort, das er geschrieben hat),\n• welches Wort du danach stattdessen in der Vorschlagsleiste gewählt hast,\n• den Text im Eingabefeld (bis etwa 250 Zeichen vor und 130 nach dem Cursor), gespeichert, wenn du eine Pause machst, damit die Wörter, die du am Ende stehen gelassen hast, mit dem verglichen werden können, was der Decoder geschrieben hat,\n• den Namen der App, in der du tippst.\n\nNie aufgezeichnet: Passwort-, Zahlen- und Telefonnummernfelder sowie alles, was im Inkognito-Modus getippt wird. Die Tastatur hat keinen Internetzugriff. Die Datei verlässt das Handy nur, wenn du sie hier teilst. Alles, was du in anderen Feldern tippst, auch private Nachrichten, landet in der Datei: Lies sie im Zweifel vor dem Teilen durch oder lösche sie.</string>
+    <string name="swipe_log_switch">Mein Tippen aufzeichnen</string>
+    <string name="swipe_log_recording">Zeichnet auf.</string>
+    <string name="swipe_log_not_recording">Zeichnet nicht auf.</string>
+    <string name="swipe_log_status">%1$s\n%2$d gewischte Wörter, %3$d in der Leiste gewählte Wörter, %4$.1f MB\nDatei: %5$s</string>
+    <string name="swipe_log_share">Protokoll teilen</string>
+    <string name="swipe_log_delete">Protokoll löschen</string>
+    <string name="swipe_log_share_chooser">Nutzungsprotokoll teilen</string>
+    <string name="swipe_log_nothing">Noch nichts aufgezeichnet.</string>
+    <string name="swipe_log_share_failed">Teilen fehlgeschlagen (%1$s). Kopiere die Datei per USB von: %2$s</string>
+    <string name="swipe_log_delete_title">Nutzungsprotokoll löschen?</string>
+    <string name="swipe_log_delete_message">Alle aufgezeichneten Wischwörter und Texte auf diesem Handy werden gelöscht. Bereits geteilte Kopien sind nicht betroffen.</string>
+    <string name="swipe_log_delete_confirm">Löschen</string>
+    <string name="swipe_log_delete_cancel">Abbrechen</string>
+    <string name="swipe_log_delete_partial">Einige Dateien konnten nicht gelöscht werden.</string>
+</resources>

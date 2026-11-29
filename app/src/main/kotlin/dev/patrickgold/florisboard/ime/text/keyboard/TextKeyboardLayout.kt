@@ -72,6 +72,8 @@ import dev.patrickgold.florisboard.ime.keyboard.SpaceBarMode
 import dev.patrickgold.florisboard.ime.popup.ExceptionsForKeyCodes
 import dev.patrickgold.florisboard.ime.popup.PopupUiController
 import dev.patrickgold.florisboard.ime.popup.rememberPopupUiController
+import dev.patrickgold.florisboard.ime.swipecollect.SwipeCollector
+import dev.patrickgold.florisboard.ime.swipeneural.NeuralGlide
 import dev.patrickgold.florisboard.ime.text.gestures.GlideTypingGesture
 import dev.patrickgold.florisboard.ime.text.gestures.SwipeAction
 import dev.patrickgold.florisboard.ime.text.gestures.SwipeGesture
@@ -422,6 +424,13 @@ private class TextKeyboardLayoutController(
 
     fun onTouchEventInternal(event: MotionEvent) {
         flogDebug { "event=$event" }
+        if (SwipeCollector.isActive) {
+            // [swipe-collect] keep every raw touch point, including the ones before a glide is detected
+            SwipeCollector.onKeyboardTouchEvent(event, keyboard, size.width, size.height)
+        } else if (isGlideEnabled) {
+            // [swipe-neural] our decoder needs the raw points with their timestamps
+            NeuralGlide.onKeyboardTouchEvent(event, keyboard, size.width, size.height)
+        }
         swipeGestureDetector.onTouchEvent(event)
         if (isGlideEnabled && keyboard.mode == KeyboardMode.CHARACTERS) {
             val glidePointer = pointerMap.findById(0)

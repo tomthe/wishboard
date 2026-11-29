@@ -24,6 +24,8 @@ import dev.patrickgold.florisboard.ime.nlp.SpellingProvider
 import dev.patrickgold.florisboard.ime.nlp.SpellingResult
 import dev.patrickgold.florisboard.ime.nlp.SuggestionCandidate
 import dev.patrickgold.florisboard.ime.nlp.SuggestionProvider
+import dev.patrickgold.florisboard.ime.nlp.WordSuggestionCandidate
+import dev.patrickgold.florisboard.ime.swipeneural.NeuralGlide
 import dev.patrickgold.florisboard.lib.devtools.flogDebug
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -105,7 +107,22 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
         allowPossiblyOffensive: Boolean,
         isPrivateSession: Boolean,
     ): List<SuggestionCandidate> {
-        return emptyList()
+        // [swipe-neural] completions of the word being typed, from the swipe decoder's German word list,
+        // ranked by its language model (the stock provider has no implementation)
+        if (subtype.primaryLocale.language != "de" || !NeuralGlide.isReady) return emptyList()
+        val typed = content.composingText
+        if (typed.isEmpty()) return emptyList()
+        val before = content.textBeforeSelection.removeSuffix(typed)
+        val words = withContext(Dispatchers.Default) { NeuralGlide.complete(typed, before, maxCandidateCount) }
+        return words.map {
+            WordSuggestionCandidate(
+                text = it,
+                confidence = 0.5,
+                isEligibleForAutoCommit = false,
+                isEligibleForUserRemoval = false,
+                sourceProvider = this,
+            )
+        }
         /*val word = content.composingText.ifBlank { "next" }
         val suggestions = buildList {
             for (n in 0 until maxCandidateCount) {

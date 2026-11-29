@@ -37,6 +37,7 @@ import dev.patrickgold.florisboard.ime.nlp.SuggestionCandidate
 import dev.patrickgold.florisboard.ime.text.composing.Appender
 import dev.patrickgold.florisboard.ime.text.composing.Composer
 import dev.patrickgold.florisboard.ime.text.key.KeyVariation
+import dev.patrickgold.florisboard.ime.swipecollect.UsageLog
 import dev.patrickgold.florisboard.keyboardManager
 import dev.patrickgold.florisboard.lib.ext.ExtensionComponentName
 import dev.patrickgold.florisboard.nlpManager
@@ -125,6 +126,20 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
                 editorInfo.imeOptions.flagNoPersonalizedLearning || prefs.suggestion.forceIncognitoModeFromDynamic.get()
             }
         }
+        // [swipe-collect] opt-in usage log: never in password, number or raw fields, nor in incognito mode
+        try {
+            UsageLog.init(appContext)
+            val allowed = !editorInfo.isRawInputEditor &&
+                editorInfo.inputAttributes.type == InputAttributes.Type.TEXT &&
+                activeState.keyVariation != KeyVariation.PASSWORD &&
+                !activeState.isIncognitoMode
+            UsageLog.onFieldStart(allowed, editorInfo.packageName) {
+                val c = activeContent
+                c.textBeforeSelection to c.textAfterSelection
+            }
+        } catch (e: Throwable) {
+            // the log must never disturb typing
+        }
     }
 
     override fun handleSelectionUpdate(oldSelection: EditorRange, newSelection: EditorRange, composing: EditorRange) {
@@ -135,6 +150,16 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
         } else {
             super.handleSelectionUpdate(oldSelection, newSelection, composing)
         }
+        UsageLog.onEditorChanged() // [swipe-collect]
+    }
+
+    override fun handleFinishInputView() {
+        try {
+            UsageLog.onFieldEnd() // [swipe-collect] last text snapshot, while the content is still known
+        } catch (e: Throwable) {
+            // the log must never disturb typing
+        }
+        super.handleFinishInputView()
     }
 
     override fun determineComposingEnabled(): Boolean {
@@ -291,6 +316,30 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
         }.also {
             updateLastCommitPosition()
         }
+    }
+
+    /**
+     * [swipe-neural] Replaces [old], the word a glide just committed, by [candidate]. Uses the composing
+     * region if the word is still marked as such, otherwise edits the text before the cursor directly.
+     *
+     * @return False if [old] is no longer what stands before the cursor.
+     */
+    fun replaceGlideWord(old: String, candidate: SuggestionCandidate): Boolean {
+        val text = candidate.text.toString()
+        if (text.isEmpty() || activeInfo.isRawInputEditor) return false
+        val content = activeContent
+        if (content.composing.isValid && content.composingText == old) {
+            return commitCompletion(candidate)
+        }
+        if (!content.textBeforeSelection.endsWith(old)) return false
+        val ic = currentInputConnection() ?: return false
+        ic.beginBatchEdit()
+        ic.finishComposingText()
+        ic.deleteSurroundingText(old.length, 0)
+        ic.commitText(text, 1)
+        ic.endBatchEdit()
+        phantomSpace.setActive(showComposingRegion = false, candidate = candidate)
+        return true
     }
 
     /**

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [swipe-neural] Strings of the swipe-keyboard fork (not managed by FlorisBoard's Crowdin). English and German only. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <!-- settings home -->
+    <string name="swipe_home_group_typing">Typing</string>
+    <string name="swipe_home_localization_summary">Which languages and keyboard layouts to switch between</string>
+    <string name="swipe_home_gestures_title">Swipe typing &amp; gestures</string>
+    <string name="swipe_home_gestures_summary">Swipe typing on/off, trail, swipes on the space and delete keys</string>
+    <string name="swipe_home_typing_title">Suggestions &amp; corrections</string>
+    <string name="swipe_home_typing_summary">Suggestion bar, capitalisation, auto-space, your dictionary</string>
+    <string name="swipe_home_group_look">Look &amp; feel</string>
+    <string name="swipe_home_theme_summary">Colours, day and night themes</string>
+    <string name="swipe_home_keyboard_title">Keys, size &amp; sound</string>
+    <string name="swipe_home_keyboard_summary">Number row, key height and spacing, long press, sound and vibration</string>
+    <string name="swipe_home_group_research">Help improve swipe typing</string>
+    <string name="swipe_home_usage_log_title">Usage log</string>
+    <string name="swipe_home_usage_log_summary">Record your swipes and corrections while typing normally, then share the file</string>
+    <string name="swipe_home_collector_title">Swipe Collector</string>
+    <string name="swipe_home_collector_summary">Swipe prompted sentences to record training swipes</string>
+    <string name="swipe_home_more_title">More</string>
+    <string name="swipe_home_more_summary">Clipboard, emoji, extensions, backup, advanced, about</string>
+
+    <!-- "More" screen -->
+    <string name="swipe_more_clipboard_summary">Clipboard history and suggestions</string>
+    <string name="swipe_more_media_summary">Skin tone, emoji history and emoji suggestions</string>
+    <string name="swipe_more_ext_summary">Import extra themes, layouts and language packs</string>
+    <string name="swipe_more_other_summary">Backup and restore, physical keyboard, theme and language of these settings</string>
+
+    <!-- typing screen -->
+    <string name="swipe_typing_info">After a swipe, the suggestion bar shows the other words the decoder considered: tap one to replace the swiped word. While you tap letters, the bar suggests completions (German only). Words you tap in the bar are added to your dictionary. Spell checking is not available.</string>
+    <string name="swipe_typing_group_bar">Suggestion bar &amp; dictionary</string>
+    <string name="swipe_typing_smartbar_summary">Layout of the bar above the keys</string>
+    <string name="swipe_typing_dictionary_summary">Your own words, including the ones you picked in the bar</string>
+
+    <!-- usage log page -->
+    <string name="swipe_log_title">Usage log</string>
+    <string name="swipe_log_info">Helps to improve the swipe decoder. While it is on, the keyboard writes to a file on this phone:\n• every swipe (finger path, key positions, the words the decoder considered and the word it typed),\n• which word you then picked in the suggestion bar instead,\n• the text in the field you type in (up to about 250 characters before and 130 after the cursor), saved when you pause, so the words you finally kept can be compared with what the decoder typed,\n• the name of the app you type in.\n\nNever recorded: password, number and phone fields, and anything typed in incognito mode. The keyboard has no internet access. The file leaves the phone only when you share it here. Everything you type in other fields, including private messages, ends up in the file: read it or delete it before sharing if in doubt.</string>
+    <string name="swipe_log_switch">Record my typing</string>
+    <string name="swipe_log_recording">Recording.</string>
+    <string name="swipe_log_not_recording">Not recording.</string>
+    <string name="swipe_log_status">%1$s\n%2$d swipes, %3$d words picked from the bar, %4$.1f MB\nFile: %5$s</string>
+    <string name="swipe_log_share">Share log</string>
+    <string name="swipe_log_delete">Delete log</string>
+    <string name="swipe_log_share_chooser">Share usage log</string>
+    <string name="swipe_log_nothing">Nothing recorded yet.</string>
+    <string name="swipe_log_share_failed">Sharing failed (%1$s). Copy the file by USB from: %2$s</string>
+    <string name="swipe_log_delete_title">Delete the usage log?</string>
+    <string name="swipe_log_delete_message">All recorded swipes and text on this phone are deleted. Copies you already shared are not affected.</string>
+    <string name="swipe_log_delete_confirm">Delete</string>
+    <string name="swipe_log_delete_cancel">Cancel</string>
+    <string name="swipe_log_delete_partial">Some files could not be deleted.</string>
+</resources>

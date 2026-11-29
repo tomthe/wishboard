@@ -27,3 +27,6 @@
 
 # @Serializable and @Polymorphic are used at runtime for polymorphic serialization.
 -keepattributes RuntimeVisibleAnnotations,AnnotationDefault
+
+# [swipe-neural] ONNX Runtime is called from native code by class and member name
+-keep class ai.onnxruntime.** { *; }

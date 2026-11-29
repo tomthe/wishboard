@@ -1,0 +1,5 @@
+sentences_de.txt: 6000 German sentences selected from the Tatoeba corpus
+(https://tatoeba.org, export deu_sentences.tsv.bz2, downloaded 2026-11-28).
+Tatoeba sentences are licensed CC BY 2.0 FR (https://creativecommons.org/licenses/by/2.0/fr/).
+Selection script: scripts/make_collect_prompts.py in the keyboard project (fixed seed 20261128).
+The line number (0-based) is the "sentence_id" written by the swipe collector; prompt set id "tatoeba_de_v1".

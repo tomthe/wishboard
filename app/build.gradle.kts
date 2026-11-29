@@ -72,7 +72,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "dev.patrickgold.florisboard"
+        applicationId = "de.tomthe.wishboard" // [swipe-neural] Wishboard, a fork: its own app id, installs next to FlorisBoard
         minSdk = projectMinSdk.toInt()
         targetSdk = projectTargetSdk.toInt()
         versionCode = projectVersionCode.toInt()
@@ -121,7 +121,7 @@ android {
             resValue("mipmap", "floris_app_icon", "@mipmap/ic_app_icon_debug")
             resValue("mipmap", "floris_app_icon_round", "@mipmap/ic_app_icon_debug_round")
             resValue("drawable", "floris_app_icon_foreground", "@drawable/ic_app_icon_debug_foreground")
-            resValue("string", "floris_app_name", "FlorisBoard Debug")
+            resValue("string", "floris_app_name", "Wishboard Debug")
         }
 
         create("beta") {
@@ -135,7 +135,7 @@ android {
             resValue("mipmap", "floris_app_icon", "@mipmap/ic_app_icon_beta")
             resValue("mipmap", "floris_app_icon_round", "@mipmap/ic_app_icon_beta_round")
             resValue("drawable", "floris_app_icon_foreground", "@drawable/ic_app_icon_beta_foreground")
-            resValue("string", "floris_app_name", "FlorisBoard Beta")
+            resValue("string", "floris_app_name", "Wishboard Beta")
         }
 
         named("release") {
@@ -148,7 +148,7 @@ android {
             resValue("mipmap", "floris_app_icon", "@mipmap/ic_app_icon_stable")
             resValue("mipmap", "floris_app_icon_round", "@mipmap/ic_app_icon_stable_round")
             resValue("drawable", "floris_app_icon_foreground", "@drawable/ic_app_icon_stable_foreground")
-            resValue("string", "floris_app_name", "@string/app_name")
+            resValue("string", "floris_app_name", "Wishboard")
         }
 
         create("benchmark") {
@@ -160,13 +160,21 @@ android {
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += listOf("release")
 
-            resValue("string", "floris_app_name", "FlorisBoard Bench")
+            resValue("string", "floris_app_name", "Wishboard Bench")
         }
     }
 
     aboutLibraries {
         collect {
             configPath = file("src/main/config")
+        }
+    }
+
+    packaging {
+        jniLibs {
+            // [swipe-neural] ship ONNX Runtime for phone CPUs only (saves ~80 MB); on x86 the swipe model
+            // then fails to load and FlorisBoard's own glide typing is used
+            excludes += listOf("lib/x86/libonnxruntime*.so", "lib/x86_64/libonnxruntime*.so", "lib/armeabi-v7a/libonnxruntime*.so")
         }
     }
 
@@ -234,6 +242,10 @@ dependencies {
     implementation(projects.lib.kotlin)
     implementation(projects.lib.native)
     implementation(projects.lib.snygg)
+
+    // [swipe-neural] ONNX Runtime runs the swipe encoder and the language model; the desktop build is for unit tests
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.30.0")
+    testImplementation("com.microsoft.onnxruntime:onnxruntime:1.30.0")
 
     testImplementation(libs.kotest.assertions.core)
     testImplementation(libs.kotest.property)

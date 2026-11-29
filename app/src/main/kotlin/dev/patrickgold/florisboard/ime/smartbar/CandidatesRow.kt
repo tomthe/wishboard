@@ -118,7 +118,7 @@ fun CandidatesRow(modifier: Modifier = Modifier) {
                     displayMode = displayMode,
                     onClick = {
                         // Can't use candidate directly
-                        keyboardManager.commitCandidate(candidates[n])
+                        keyboardManager.commitCandidate(candidates[n], fromBar = true) // [swipe-neural] learn tapped words
                     },
                     onLongPress = {
                         // Can't use candidate directly

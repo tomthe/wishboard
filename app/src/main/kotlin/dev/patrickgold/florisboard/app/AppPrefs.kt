@@ -341,7 +341,7 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
     inner class Glide {
         val enabled = boolean(
             key = "glide__enabled",
-            default = false,
+            default = true, // [swipe-neural] swiping on by default
         )
         val showTrail = boolean(
             key = "glide__show_trail",
@@ -684,7 +684,7 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
         )
         val enabled = boolean(
             key = "suggestion__enabled",
-            default = false,
+            default = true, // [swipe-neural] suggestion bar on by default
         )
         val displayMode = enum(
             key = "suggestion__display_mode",

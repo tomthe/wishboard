@@ -1,0 +1,15 @@
+Wishboard
+Copyright 2026 Tom Theile
+
+This product is a modified version of FlorisBoard
+(https://github.com/florisboard/florisboard), Copyright 2020-2026 The FlorisBoard Contributors,
+licensed under the Apache License, Version 2.0.
+
+Modifications: a neural swipe decoder replacing FlorisBoard's glide typing classifier, word completion,
+learning of words picked in the suggestion bar, swipe data collection (Swipe Collector, usage log),
+a regrouped settings screen, German defaults, and a different application id and name. Files added by
+Wishboard carry their own headers; changes inside FlorisBoard's files are marked with [swipe-neural]
+or [swipe-collect] comments.
+
+The sentences in app/src/main/assets/swipe_collect/ are from Tatoeba (https://tatoeba.org),
+licensed under CC BY 2.0 FR; see app/src/main/assets/swipe_collect/SOURCE.txt.
