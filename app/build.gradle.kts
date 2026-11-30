@@ -72,7 +72,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "de.tomthe.wishboard" // [swipe-neural] Wishboard, a fork: its own app id, installs next to FlorisBoard
+        applicationId = "de.tomthe.wishboard.german" // [swipe-neural] Wishboard, a fork: its own app id, installs next to FlorisBoard
         minSdk = projectMinSdk.toInt()
         targetSdk = projectTargetSdk.toInt()
         versionCode = projectVersionCode.toInt()
@@ -121,7 +121,7 @@ android {
             resValue("mipmap", "floris_app_icon", "@mipmap/ic_app_icon_debug")
             resValue("mipmap", "floris_app_icon_round", "@mipmap/ic_app_icon_debug_round")
             resValue("drawable", "floris_app_icon_foreground", "@drawable/ic_app_icon_debug_foreground")
-            resValue("string", "floris_app_name", "Wishboard Debug")
+            resValue("string", "floris_app_name", "WishBoard-German Debug")
         }
 
         create("beta") {
@@ -135,7 +135,7 @@ android {
             resValue("mipmap", "floris_app_icon", "@mipmap/ic_app_icon_beta")
             resValue("mipmap", "floris_app_icon_round", "@mipmap/ic_app_icon_beta_round")
             resValue("drawable", "floris_app_icon_foreground", "@drawable/ic_app_icon_beta_foreground")
-            resValue("string", "floris_app_name", "Wishboard Beta")
+            resValue("string", "floris_app_name", "WishBoard-German Beta")
         }
 
         named("release") {
@@ -148,7 +148,7 @@ android {
             resValue("mipmap", "floris_app_icon", "@mipmap/ic_app_icon_stable")
             resValue("mipmap", "floris_app_icon_round", "@mipmap/ic_app_icon_stable_round")
             resValue("drawable", "floris_app_icon_foreground", "@drawable/ic_app_icon_stable_foreground")
-            resValue("string", "floris_app_name", "Wishboard")
+            resValue("string", "floris_app_name", "WishBoard-German")
         }
 
         create("benchmark") {
@@ -160,7 +160,7 @@ android {
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += listOf("release")
 
-            resValue("string", "floris_app_name", "Wishboard Bench")
+            resValue("string", "floris_app_name", "WishBoard-German Bench")
         }
     }
 

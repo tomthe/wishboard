@@ -11,7 +11,7 @@ A German-first swipe keyboard for Android: a fork of [FlorisBoard](https://githu
 - **Data collection:** the Swipe Collector (prompted sentences) and an opt-in usage log of normal typing, both
   written to files that leave the phone only when shared by hand. The app has no internet permission.
 
-App id `de.tomthe.wishboard` (debug builds: `de.tomthe.wishboard.debug`), so it installs next to FlorisBoard.
+App id `de.tomthe.wishboard.german` (debug builds: `de.tomthe.wishboard.german.debug`), app name WishBoard-German; it installs next to FlorisBoard.
 FlorisBoard's own README is kept as [README.florisboard.md](README.florisboard.md).
 
 ## Repositories
