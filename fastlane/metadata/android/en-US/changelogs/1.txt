@@ -1,0 +1,1 @@
+First release: neural swipe decoder for German (QWERTZ), completions while tapping, picked words go into your dictionary, opt-in usage log, regrouped settings. Based on FlorisBoard 0.6.0-alpha02.

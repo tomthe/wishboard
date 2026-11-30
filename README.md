@@ -22,14 +22,14 @@ FlorisBoard's own README is kept as [README.florisboard.md](README.florisboard.m
 | `wishboard-research` | the Python pipeline: data preparation, simulators, training, evaluation, export of the model files, build scripts |
 
 The model files (`app/src/main/assets/swipe_neural/`) and the test reference (`app/src/test/resources/swipe_neural/golden.json`)
-are not in git. They are attached to releases of `wishboard-research` and installed with its
-`tools/install_assets.sh`. Without them the app falls back to FlorisBoard's own glide typing, and the decoder
-unit tests are skipped.
+are not in git. They are attached to releases of `wishboard-research`; [model.properties](model.properties) pins the
+bundle this version uses (URL and SHA-256), and `./fetch-model.sh` downloads, checks and installs it. Without
+them the app falls back to FlorisBoard's own glide typing, and the decoder unit tests are skipped.
 
 ## Building
 
-Standard FlorisBoard build (JDK 17, Android SDK/NDK, Rust for the native library), e.g.
-`./gradlew assembleDebug`. `wishboard-research/tools/build_apk.sh` wraps this with the toolchain paths of one
+Standard FlorisBoard build (JDK 17, Android SDK, NDK r26b, CMake 4.0.2, Rust 1.83 for the native library):
+`./fetch-model.sh`, then `./gradlew assembleDebug` (or `assembleRelease` for an unsigned release APK). `wishboard-research/tools/build_apk.sh` wraps this with the toolchain paths of one
 machine (configured in `tools/local.env`).
 
 ## Where our changes are
@@ -39,6 +39,10 @@ completions), `ime/swipecollect/` (Swipe Collector, usage log), `app/settings/Mo
 `res/values*/strings_swipe.xml`, tests in `app/src/test/kotlin/.../ime/swipeneural/`. Changes to FlorisBoard's
 own files are small and marked with `[swipe-neural]` or `[swipe-collect]` comments. The Kotlin package names were
 kept (`dev.patrickgold.florisboard`) to keep merges from upstream simple.
+
+## Privacy
+
+See [PRIVACY.md](PRIVACY.md): no internet permission; the optional usage log stays on the phone unless you share it.
 
 ## Licence
 

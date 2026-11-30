@@ -1,0 +1,26 @@
+Wishboard ist eine Wisch-Tastatur, die für Deutsch gebaut ist. Du wischst über ganz normale QWERTZ-Tasten, und sie schreibt Umlaute, ß, Großbuchstaben und lange zusammengesetzte Wörter richtig.
+
+<b>Wischen</b>
+<ul>
+<li>Ein neuronales Netz liest deinen Fingerweg, in einer deutschen Wortliste mit etwa 300.000 Wörtern werden passende Wörter gesucht, und ein kleines Sprachmodell wählt das Wort, das zum Text davor passt.</li>
+<li>Umlaute und ß ergeben sich aus Wortliste und Zusammenhang: Wische „schon“ und bekomme „schön“, wo es passt.</li>
+<li>Zusammengesetzte Wörter, die nicht in der Liste stehen, werden aus ihren Teilen gebildet („Flaschenpfand“).</li>
+<li>Nach jedem Wischen zeigt die Leiste über den Tasten die anderen Kandidaten. Tippe einen an, um das Wort zu ersetzen.</li>
+</ul>
+
+<b>Vorschläge beim Tippen</b>
+<ul>
+<li>Wortergänzungen für das Wort, das du gerade tippst, sortiert vom Sprachmodell.</li>
+<li>Wörter, die du in der Leiste wählst, kommen in dein Wörterbuch und werden danach bevorzugt. In den Einstellungen kannst du sie ansehen und löschen.</li>
+</ul>
+
+<b>Datenschutz</b>
+<ul>
+<li>Wishboard hat keine Internetberechtigung. Alles läuft auf dem Handy.</li>
+<li>Ein optionales Nutzungsprotokoll kann deine Wischwörter und Korrekturen aufzeichnen, um die Erkennung zu verbessern. Es ist standardmäßig aus, zeichnet nie Passwort-, Zahlen- oder Telefonfelder oder den Inkognito-Modus auf, und die Datei verlässt das Handy nur, wenn du sie selbst teilst.</li>
+</ul>
+
+<b>Basiert auf FlorisBoard</b>
+Wishboard ist ein Fork der Open-Source-Tastatur FlorisBoard (Apache 2.0) und behält deren Funktionen: Designs, Zwischenablage-Verlauf, Emojis, Gesten, viele Layouts. Es ist ein unabhängiges Projekt und gehört nicht zum FlorisBoard-Team. Neu sind die Wischerkennung, die Wortergänzung und die deutschen Voreinstellungen; FlorisBoards eigene Vorschläge sind dort noch in Entwicklung, deshalb beruht diese Version auf einer Alpha-Version.
+
+Derzeit unterstützt die Wischerkennung Deutsch mit QWERTZ-Layout. Andere Sprachen nutzen FlorisBoards eingebautes Wischtippen.

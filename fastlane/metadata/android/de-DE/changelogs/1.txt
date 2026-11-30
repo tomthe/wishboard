@@ -1,0 +1,1 @@
+Erste Version: neuronale Wischerkennung für Deutsch (QWERTZ), Wortergänzung beim Tippen, gewählte Wörter kommen ins Wörterbuch, optionales Nutzungsprotokoll, neu geordnete Einstellungen. Basiert auf FlorisBoard 0.6.0-alpha02.

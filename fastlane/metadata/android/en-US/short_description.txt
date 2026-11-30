@@ -1,1 +1,1 @@
-An open-source keyboard which respects your privacy. Currently in beta.
+German-first swipe keyboard with a neural decoder, completely offline

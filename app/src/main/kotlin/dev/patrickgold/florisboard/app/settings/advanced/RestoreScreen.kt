@@ -80,7 +80,7 @@ import org.florisboard.lib.kotlin.io.subDir
 import org.florisboard.lib.kotlin.io.subFile
 
 object Restore {
-    const val MIN_VERSION_CODE = 64
+    const val MIN_VERSION_CODE = 1 // [swipe-neural] Wishboard restarts version codes at 1
     const val PACKAGE_NAME = "de.tomthe.wishboard" // [swipe-neural] backups of this fork
     const val BACKUP_ARCHIVE_FILE_NAME = "backup.zip"
 }

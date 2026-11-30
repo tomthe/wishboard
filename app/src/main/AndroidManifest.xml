@@ -113,17 +113,13 @@
         <activity
             android:name="dev.patrickgold.florisboard.ime.swipecollect.SwipeCollectActivity"
             android:icon="@mipmap/floris_app_icon"
-            android:label="Swipe Collector"
+            android:label="@string/swipe_home_collector_title"
             android:taskAffinity="${applicationId}.swipecollect"
             android:theme="@android:style/Theme.Material.Light.NoActionBar"
             android:windowSoftInputMode="adjustResize|stateAlwaysVisible"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN"/>
-                <category android:name="android.intent.category.LAUNCHER"/>
-            </intent-filter>
-        </activity>
+            android:exported="false"/>
+        <!-- no launcher icon of its own: opened from Settings > Help improve swipe typing -->
 
         <!-- [swipe-collect] Opt-in usage log (switch, share, delete), opened from the settings home screen -->
         <activity

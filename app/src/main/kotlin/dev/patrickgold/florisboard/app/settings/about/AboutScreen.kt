@@ -69,7 +69,7 @@ fun AboutScreen() = FlorisScreen {
             FlorisCanvasIcon(
                 modifier = Modifier.requiredSize(64.dp),
                 iconId = R.mipmap.floris_app_icon,
-                contentDescription = "FlorisBoard app icon",
+                contentDescription = "Wishboard app icon",
             )
             Text(
                 text = stringRes(R.string.floris_app_name),
@@ -106,6 +106,13 @@ fun AboutScreen() = FlorisScreen {
             title = stringRes(R.string.about__repository__title),
             summary = stringRes(R.string.about__repository__summary),
             onClick = { context.launchUrl(R.string.florisboard__repo_url) },
+        )
+        // [swipe-neural] credit the project this app is a fork of
+        Preference(
+            icon = Icons.Default.Code,
+            title = stringRes(R.string.swipe_about_upstream_title),
+            summary = stringRes(R.string.swipe_about_upstream_summary),
+            onClick = { context.launchUrl("https://github.com/florisboard/florisboard") },
         )
         Preference(
             icon = Icons.Outlined.Policy,

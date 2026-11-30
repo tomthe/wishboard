@@ -1,19 +1,26 @@
-<p><i>FlorisBoard</i> is an open-source keyboard aimed at providing you with an easy way to type while respecting your privacy.</p>
-<p><b>Note:</b> This project is currently in beta stage. If you want to see a feature being implemented or want to report a bug, please visit this project's repository (linked in the end of the description) on GitHub and file an issue. This helps making FlorisBoard even better! Thank you!</p>
-<p><b>Currently implemented and fully working features:</b></p>
+Wishboard is a swipe keyboard built for German. You swipe across plain QWERTZ keys, and it writes umlauts, ß, capital letters and long compound words correctly.
+
+<b>Swipe typing</b>
 <ul>
-    <li>Huge variety of Latin keyboard layouts</li>
-    <li>Limited support for non-Latin keyboard layouts (Arabic, Persian and Hebrew currently, more are planned)</li>
-    <li>Easy switching between languages/layouts by defining subtypes in the settings</li>
-    <li>Full theme customization + theme presets for day/night themes</li>
-    <li>Automatic day/night theme switching</li>
-    <li>Keyboard layouts for typing in a (phone) number</li>
-    <li>Special characters input</li>
-    <li>Emoji/Emoticon keyboard</li>
-    <li>One-handed/compact mode for easier typing on large devices</li>
-    <li>Customization of key press sound/vibration</li>
-    <li>Customizable actions for gestures: swipe up/down/left/right, space bar left/right, delete key swipe)</li>
-    <li>Integrated special symbols into character layouts</li>
-    <li>Clipboard/Cursor toolbar</li>
-    <li>Clipboard manager/history</li>
+<li>A neural network reads your finger path, a German word list of about 300,000 words is searched for matching words, and a small language model picks the word that fits the text before it.</li>
+<li>Umlauts and ß come from the word list and the context: swipe "schon" and get "schön" where it fits.</li>
+<li>Compound words that are not in the list are built from their parts ("Flaschenpfand").</li>
+<li>After each swipe, the bar above the keys shows the other candidates. Tap one to replace the word.</li>
 </ul>
+
+<b>Suggestions while tapping</b>
+<ul>
+<li>Completions for the word you are typing, ranked by the language model.</li>
+<li>Words you pick in the bar are added to your dictionary and preferred from then on. You can review and delete them in the settings.</li>
+</ul>
+
+<b>Privacy</b>
+<ul>
+<li>Wishboard has no internet permission. Everything runs on the phone.</li>
+<li>An optional usage log can record your swipes and corrections to help improve the decoder. It is off by default, never records password, number or phone fields or incognito mode, and the file only leaves the phone if you share it yourself.</li>
+</ul>
+
+<b>Based on FlorisBoard</b>
+Wishboard is a fork of the open-source keyboard FlorisBoard (Apache 2.0) and keeps its features: themes, clipboard history, emoji, gestures, many layouts. It is an independent project and not affiliated with the FlorisBoard team. Swipe recognition, completions and the German defaults are new; FlorisBoard's own suggestions are still in development there, so this version is based on an alpha release.
+
+Currently the swipe decoder supports German on the QWERTZ layout. Other languages fall back to FlorisBoard's built-in glide typing.

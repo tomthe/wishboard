@@ -166,7 +166,7 @@ class SwipeCollectActivity : Activity(), SwipeCollector.Listener {
             } else {
                 val preset = manager.getSubtypePresetForLocale(FlorisLocale.from("de", "DE"))
                 if (preset == null || !preset.preferred.characters.toString().endsWith(":qwertz")) {
-                    hintView.text = "German QWERTZ preset not found. Add it by hand: FlorisBoard settings > Languages & Layouts > German (Germany)."
+                    hintView.text = "German QWERTZ preset not found. Add it by hand: Wishboard settings > Languages & Layouts > German (Germany)."
                     return
                 }
                 manager.addSubtype(preset.toSubtype())
