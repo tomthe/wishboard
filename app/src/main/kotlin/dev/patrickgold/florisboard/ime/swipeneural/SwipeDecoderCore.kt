@@ -893,7 +893,9 @@ class SwipeDecoder(
     val lexicon: LexiconTrie,
     val tokenizer: BpeTokenizer,
 ) {
-    var beam = 100
+    // Beam width vs top-1 on the cross-validated real German swipes: 100 -> 90.6%, 150 -> 90.9%, 200 -> 91.0%;
+    // 300 and 500 add nothing more. 150 keeps most of the gain for less search time (runs/sw/results.tsv).
+    var beam = 150
     var shortlist = 24
     var maxContext = 16
     var lmWeight = 0.8
