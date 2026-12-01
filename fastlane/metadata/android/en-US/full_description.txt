@@ -1,4 +1,4 @@
-Wishboard is a swipe keyboard built for German. You swipe across plain QWERTZ keys, and it writes umlauts, ß, capital letters and long compound words correctly.
+WishBoard is a swipe keyboard built for German. You swipe across plain QWERTZ keys, and it writes umlauts, ß, capital letters and long compound words correctly.
 
 <b>Swipe typing</b>
 <ul>
@@ -16,11 +16,11 @@ Wishboard is a swipe keyboard built for German. You swipe across plain QWERTZ ke
 
 <b>Privacy</b>
 <ul>
-<li>Wishboard has no internet permission. Everything runs on the phone.</li>
+<li>WishBoard has no internet permission. Everything runs on the phone.</li>
 <li>An optional usage log can record your swipes and corrections to help improve the decoder. It is off by default, never records password, number or phone fields or incognito mode, and the file only leaves the phone if you share it yourself.</li>
 </ul>
 
 <b>Based on FlorisBoard</b>
-Wishboard is a fork of the open-source keyboard FlorisBoard (Apache 2.0) and keeps its features: themes, clipboard history, emoji, gestures, many layouts. It is an independent project and not affiliated with the FlorisBoard team. Swipe recognition, completions and the German defaults are new; FlorisBoard's own suggestions are still in development there, so this version is based on an alpha release.
+WishBoard is a fork of the open-source keyboard FlorisBoard (Apache 2.0) and keeps its features: themes, clipboard history, emoji, gestures, many layouts. It is an independent project and not affiliated with the FlorisBoard team. Swipe recognition, completions and the German defaults are new; FlorisBoard's own suggestions are still in development there, so this version is based on an alpha release.
 
 Currently the swipe decoder supports German on the QWERTZ layout. Other languages fall back to FlorisBoard's built-in glide typing.

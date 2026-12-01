@@ -85,7 +85,7 @@ class CrashDialogActivity : ComponentActivity() {
         }
         errorReport.apply {
             appendLine("#### Environment information")
-            appendLine("- Wishboard $versionName (${BuildConfig.VERSION_CODE})")
+            appendLine("- WishBoard $versionName (${BuildConfig.VERSION_CODE})")
             appendLine("- Device: ${Devtools.getDeviceName()}")
             appendLine("- Android: ${Devtools.getAndroidVersion()}")
             appendLine()

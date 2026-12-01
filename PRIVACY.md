@@ -4,7 +4,7 @@
 
 ## English
 
-Wishboard does not have the Android internet permission and cannot send anything anywhere by itself.
+WishBoard does not have the Android internet permission and cannot send anything anywhere by itself.
 
 **What stays on your phone**
 
@@ -15,7 +15,7 @@ Wishboard does not have the Android internet permission and cannot send anything
 
 **Usage log (optional, off by default)**
 
-If you switch it on under Settings → Help improve swipe typing → Usage log, Wishboard writes to a file in the
+If you switch it on under Settings → Help improve swipe typing → Usage log, WishBoard writes to a file in the
 app's folder on your phone:
 
 - every swipe the decoder handled: the finger path, the key positions, the words it considered and the word it
@@ -37,7 +37,7 @@ a file on your phone. It records nothing else and is also shared only by you.
 
 ## Deutsch
 
-Wishboard hat keine Internetberechtigung und kann von sich aus nichts versenden.
+WishBoard hat keine Internetberechtigung und kann von sich aus nichts versenden.
 
 **Was auf dem Handy bleibt**
 
@@ -49,7 +49,7 @@ Wishboard hat keine Internetberechtigung und kann von sich aus nichts versenden.
 **Nutzungsprotokoll (optional, standardmäßig aus)**
 
 Wenn du es unter Einstellungen → Wischtippen verbessern helfen → Nutzungsprotokoll einschaltest, schreibt
-Wishboard in eine Datei im Ordner der App auf deinem Handy:
+WishBoard in eine Datei im Ordner der App auf deinem Handy:
 
 - jedes gewischte Wort: den Fingerweg, die Tastenpositionen, die erwogenen Wörter und das geschriebene Wort;
 - welches Wort du danach in der Vorschlagsleiste gewählt hast;

@@ -1,4 +1,4 @@
-Wishboard ist eine Wisch-Tastatur, die für Deutsch gebaut ist. Du wischst über ganz normale QWERTZ-Tasten, und sie schreibt Umlaute, ß, Großbuchstaben und lange zusammengesetzte Wörter richtig.
+WishBoard ist eine Wisch-Tastatur, die für Deutsch gebaut ist. Du wischst über ganz normale QWERTZ-Tasten, und sie schreibt Umlaute, ß, Großbuchstaben und lange zusammengesetzte Wörter richtig.
 
 <b>Wischen</b>
 <ul>
@@ -16,11 +16,11 @@ Wishboard ist eine Wisch-Tastatur, die für Deutsch gebaut ist. Du wischst über
 
 <b>Datenschutz</b>
 <ul>
-<li>Wishboard hat keine Internetberechtigung. Alles läuft auf dem Handy.</li>
+<li>WishBoard hat keine Internetberechtigung. Alles läuft auf dem Handy.</li>
 <li>Ein optionales Nutzungsprotokoll kann deine Wischwörter und Korrekturen aufzeichnen, um die Erkennung zu verbessern. Es ist standardmäßig aus, zeichnet nie Passwort-, Zahlen- oder Telefonfelder oder den Inkognito-Modus auf, und die Datei verlässt das Handy nur, wenn du sie selbst teilst.</li>
 </ul>
 
 <b>Basiert auf FlorisBoard</b>
-Wishboard ist ein Fork der Open-Source-Tastatur FlorisBoard (Apache 2.0) und behält deren Funktionen: Designs, Zwischenablage-Verlauf, Emojis, Gesten, viele Layouts. Es ist ein unabhängiges Projekt und gehört nicht zum FlorisBoard-Team. Neu sind die Wischerkennung, die Wortergänzung und die deutschen Voreinstellungen; FlorisBoards eigene Vorschläge sind dort noch in Entwicklung, deshalb beruht diese Version auf einer Alpha-Version.
+WishBoard ist ein Fork der Open-Source-Tastatur FlorisBoard (Apache 2.0) und behält deren Funktionen: Designs, Zwischenablage-Verlauf, Emojis, Gesten, viele Layouts. Es ist ein unabhängiges Projekt und gehört nicht zum FlorisBoard-Team. Neu sind die Wischerkennung, die Wortergänzung und die deutschen Voreinstellungen; FlorisBoards eigene Vorschläge sind dort noch in Entwicklung, deshalb beruht diese Version auf einer Alpha-Version.
 
 Derzeit unterstützt die Wischerkennung Deutsch mit QWERTZ-Layout. Andere Sprachen nutzen FlorisBoards eingebautes Wischtippen.

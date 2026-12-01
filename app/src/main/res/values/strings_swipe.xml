@@ -52,5 +52,5 @@
 
     <!-- about screen -->
     <string name="swipe_about_upstream_title">Based on FlorisBoard</string>
-    <string name="swipe_about_upstream_summary">Wishboard is a fork of FlorisBoard by the FlorisBoard contributors (Apache 2.0)</string>
+    <string name="swipe_about_upstream_summary">WishBoard is a fork of FlorisBoard by the FlorisBoard contributors (Apache 2.0)</string>
 </resources>
