@@ -127,7 +127,9 @@ android {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug+${getGitCommitHash(short = true).get()}"
 
-            isDebuggable = true
+            // [swipe-neural] not debuggable: ART runs debuggable apps much slower, and the swipe search is Kotlin
+            // (on a phone ~250 ms per swipe debuggable). Nobody attaches a debugger here; set true when needed.
+            isDebuggable = false
             isJniDebuggable = false
 
             resValue("mipmap", "floris_app_icon", "@mipmap/ic_app_icon_debug")
