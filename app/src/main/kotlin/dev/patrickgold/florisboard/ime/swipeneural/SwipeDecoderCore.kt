@@ -213,6 +213,15 @@ class LexiconTrie private constructor(
     var compoundMaxParts = 3
     var compoundPenalty = 0.0
 
+    /**
+     * Extend a prefix by a key (or jump into a compound part with it) only in frames where that key's log
+     * probability is at least this. Most keys are near zero in any frame, so this skips most of the work.
+     * Python reference: swipedec/lexicon.py, emit_prune (off there by default).
+     * -12 changes nothing on the cross-validated real German swipes (top-1 90.90% as without) and halves the
+     * search time; -10 is 3.4x faster but loses 0.1 points (long words), -8 loses 0.4 (runs/sw/results.tsv).
+     */
+    var emitPrune = -12f
+
     // per-node scratch for merging hypotheses that reach the same node in one frame
     private val slotOf = IntArray(nodeKey.size)
     private val stampOf = IntArray(nodeKey.size)
@@ -258,19 +267,86 @@ class LexiconTrie private constructor(
         return -1
     }
 
+    /**
+     * log(e^a + e^b) = max + ln(1 + e^-|a-b|), the second term from a table with linear interpolation
+     * (|error| < 1e-5; exp and ln1p per call made up a large part of the search time).
+     */
     private fun logAddExp(a: Double, b: Double): Double {
         if (a == NEG) return b          // exact: exp(-huge) is 0
         if (b == NEG) return a
-        val m = max(a, b)
-        return m + ln1p(exp(-abs(a - b)))
+        val d: Double
+        val m: Double
+        if (a >= b) { m = a; d = a - b } else { m = b; d = b - a }
+        if (d >= LSE_MAX) return m      // ln(1 + e^-20) < 2.1e-9
+        val x = d * LSE_STEPS
+        val i = x.toInt()
+        val lo = LSE_TABLE[i]
+        return m + lo + (x - i) * (LSE_TABLE[i + 1] - lo)
     }
 
-    // compound history: a chain of completed modifier nodes; entry 0 is "no modifier yet"
-    private val hPrev = ArrayList<Int>()
-    private val hNode = ArrayList<Int>()
-    private val hDepth = ArrayList<Int>()
-    private val hPrior = ArrayList<Double>()
-    private val hIndex = HashMap<Long, Int>()
+    // compound history: a chain of completed modifier nodes; entry 0 is "no modifier yet".
+    // Primitive arrays reused across calls (no boxing, no garbage per swipe).
+    private var hPrev = IntArray(64)
+    private var hNode = IntArray(64)
+    private var hDepth = IntArray(64)
+    private var hPrior = DoubleArray(64)
+    private var hCount = 0
+
+    // (history, modifier node) -> history entry: open addressing, entries valid for one decode call (hiStampNow)
+    private var hiKey = LongArray(1 shl 10)
+    private var hiVal = IntArray(1 shl 10)
+    private var hiStamp = IntArray(1 shl 10)
+    private var hiStampNow = 0
+    private var hiUsed = 0
+
+    private fun hiSlot(key: Long): Int {
+        val mask = hiKey.size - 1
+        var i = ((key * -7046029254386353131L) ushr 40).toInt() and mask
+        while (hiStamp[i] == hiStampNow && hiKey[i] != key) i = (i + 1) and mask
+        return i
+    }
+
+    /** The history entry for history [h] followed by the modifier ending at [node]; created on first use. */
+    private fun history(h: Int, node: Int): Int {
+        val key = h.toLong() * nodeKey.size + node
+        val slot = hiSlot(key)
+        if (hiStamp[slot] == hiStampNow) return hiVal[slot]
+        if (hCount == hPrev.size) {
+            val cap = hCount * 2
+            hPrev = hPrev.copyOf(cap); hNode = hNode.copyOf(cap); hDepth = hDepth.copyOf(cap); hPrior = hPrior.copyOf(cap)
+        }
+        val nh = hCount++
+        hPrev[nh] = h; hNode[nh] = node; hDepth[nh] = hDepth[h] + 1
+        hPrior[nh] = hPrior[h] + nodeModLp[node] + compoundPenalty
+        hiKey[slot] = key; hiVal[slot] = nh; hiStamp[slot] = hiStampNow
+        if (++hiUsed * 2 > hiKey.size) {
+            val oldKey = hiKey
+            val oldVal = hiVal
+            val oldStamp = hiStamp
+            hiKey = LongArray(oldKey.size * 2); hiVal = IntArray(oldKey.size * 2); hiStamp = IntArray(oldKey.size * 2)
+            for (j in oldKey.indices) {
+                if (oldStamp[j] != hiStampNow) continue
+                val f = hiSlot(oldKey[j])
+                hiKey[f] = oldKey[j]; hiVal[f] = oldVal[j]; hiStamp[f] = hiStampNow
+            }
+        }
+        return nh
+    }
+
+    // the beam carried from one frame to the next, reused across frames and calls
+    private var bNodes = IntArray(512)
+    private var bHists = IntArray(512)
+    private var bPb = DoubleArray(512)
+    private var bPnb = DoubleArray(512)
+
+    private fun ensureBeam(n: Int) {
+        if (bNodes.size >= n) return
+        bNodes = IntArray(n); bHists = IntArray(n); bPb = DoubleArray(n); bPnb = DoubleArray(n)
+    }
+
+    // pruning scratch: a score per candidate, and a copy of the scores of one kind for the selection
+    private var selScore = DoubleArray(1024)
+    private var selTmp = DoubleArray(1024)
 
     // candidate buffers for one frame
     private var cNodes = IntArray(256)
@@ -346,11 +422,11 @@ class LexiconTrie private constructor(
         cN++
     }
 
-    /** The k-th largest value (quickselect; reorders a). */
-    private fun kthLargest(a: DoubleArray, k: Int): Double {
+    /** The k-th largest of the first [size] values (quickselect; reorders a). */
+    private fun kthLargest(a: DoubleArray, size: Int, k: Int): Double {
         var lo = 0
-        var hi = a.size - 1
-        val target = a.size - k          // index in ascending order
+        var hi = size - 1
+        val target = size - k          // index in ascending order
         while (lo < hi) {
             val pivot = a[(lo + hi) ushr 1]
             var i = lo
@@ -368,16 +444,31 @@ class LexiconTrie private constructor(
         return a[target]
     }
 
-    /** Indices (into idx) of the k best by score; ties at the threshold fill the remaining places in order. */
-    private fun topK(idx: IntArray, score: DoubleArray, k: Int): IntArray {
-        if (idx.size <= k) return idx
-        val threshold = kthLargest(DoubleArray(idx.size) { score[idx[it]] }, k)
-        val out = IntArray(k)
-        var n = 0
-        for (i in idx) if (score[i] > threshold) out[n++] = i
-        for (i in idx) {
-            if (n >= k) break
-            if (score[i] == threshold) out[n++] = i
+    private fun keepCandidate(i: Int, at: Int) {
+        bNodes[at] = cNodes[i]; bHists[at] = cHist[i]; bPb[at] = cPb[i]; bPnb[at] = cPnb[i]
+    }
+
+    /**
+     * Appends to the beam (from position [at]) the [k] best by selScore of the [m] candidates that are plain
+     * ([plain]) or compound hypotheses, in candidate order; ties at the threshold fill the remaining places in
+     * order. Returns the new beam size.
+     */
+    private fun selectTop(n: Int, m: Int, k: Int, plain: Boolean, at: Int): Int {
+        var out = at
+        if (m <= k) {
+            for (i in 0 until n) if ((cHist[i] == 0) == plain) keepCandidate(i, out++)
+            return out
+        }
+        var j = 0
+        for (i in 0 until n) if ((cHist[i] == 0) == plain) selTmp[j++] = selScore[i]
+        val threshold = kthLargest(selTmp, m, k)
+        var taken = 0
+        for (i in 0 until n) {
+            if ((cHist[i] == 0) == plain && selScore[i] > threshold) { keepCandidate(i, out++); taken++ }
+        }
+        for (i in 0 until n) {
+            if (taken >= k) break
+            if ((cHist[i] == 0) == plain && selScore[i] == threshold) { keepCandidate(i, out++); taken++ }
         }
         return out
     }
@@ -390,75 +481,70 @@ class LexiconTrie private constructor(
     @Synchronized
     fun decode(logp: FloatArray, frames: Int, beam: Int, compounds: Boolean = hasCompounds): List<LexiconHit> {
         val useComp = compounds && hasCompounds
-        hPrev.clear(); hNode.clear(); hDepth.clear(); hPrior.clear(); hIndex.clear()
-        hPrev.add(0); hNode.add(0); hDepth.add(0); hPrior.add(0.0)
-        var nodes = IntArray(1)
-        var hists = IntArray(1)
-        var pb = DoubleArray(1)
-        var pnb = DoubleArray(1) { NEG }
+        hiStampNow++
+        hiUsed = 0
+        hCount = 1
+        hPrev[0] = 0; hNode[0] = 0; hDepth[0] = 0; hPrior[0] = 0.0
+        ensureBeam(beam + compoundBeam)
+        bNodes[0] = 0; bHists[0] = 0; bPb[0] = 0.0; bPnb[0] = NEG
         var count = 1
-        val nn = nodeKey.size.toLong()
         for (t in 0 until frames) {
             val base = t * 27
             stamp++
             cN = 0
             tabUsed = 0
             for (s in 0 until count) {
-                val node = nodes[s]
-                val h = hists[s]
-                val tot = logAddExp(pb[s], pnb[s])
+                val node = bNodes[s]
+                val h = bHists[s]
+                val tot = logAddExp(bPb[s], bPnb[s])
                 // stay on this prefix: emit blank, or repeat its last key
-                addCandidate(node, h, tot + logp[base], pnb[s] + logp[base + nodeKey[node]])
+                addCandidate(node, h, tot + logp[base], bPnb[s] + logp[base + nodeKey[node]])
                 // extend by one key
                 for (child in firstChild[node] until firstChild[node + 1]) {
-                    addCandidate(child, h, NEG, tot + logp[base + nodeKey[child]])
+                    val lp = logp[base + nodeKey[child]]
+                    if (lp < emitPrune) continue
+                    addCandidate(child, h, NEG, tot + lp)
                 }
                 // a modifier ends here: the next part starts from the root
                 if (useComp && nodeModLp[node] > -1e20 && hDepth[h] < compoundMaxParts - 1) {
-                    val hk = h.toLong() * nn + node
-                    var nh = hIndex[hk]
-                    if (nh == null) {
-                        nh = hPrev.size
-                        hIndex[hk] = nh
-                        hPrev.add(h); hNode.add(node); hDepth.add(hDepth[h] + 1)
-                        hPrior.add(hPrior[h] + nodeModLp[node] + compoundPenalty)
-                    }
+                    val nh = history(h, node)
                     val k = nodeKey[node].toInt()
                     val jn = jumpNodes[k]!!
                     val jk = jumpKeys[k]!!
-                    for (j in jn.indices) addCandidate(jn[j], nh, NEG, tot + logp[base + jk[j]])
+                    for (j in jn.indices) {
+                        val lp = logp[base + jk[j]]
+                        if (lp < emitPrune) continue
+                        addCandidate(jn[j], nh, NEG, tot + lp)
+                    }
                 }
             }
+            // prune: the best `beam` plain hypotheses, and the best `compoundBeam` compound ones (by score plus
+            // a share of their compound prior); the beam arrays are free to overwrite now
             val n = cN
-            val keep: IntArray
             if (n > beam) {
-                val score = DoubleArray(n) { logAddExp(cPb[it], cPnb[it]) }
+                if (selScore.size < n) {
+                    selScore = DoubleArray(n * 2)
+                    selTmp = DoubleArray(n * 2)
+                }
                 var nPlain = 0
-                for (i in 0 until n) if (cHist[i] == 0) nPlain++
-                val plain = IntArray(nPlain)
-                val comp = IntArray(n - nPlain)
-                var a = 0
-                var b = 0
-                for (i in 0 until n) if (cHist[i] == 0) plain[a++] = i else comp[b++] = i
-                val keepPlain = topK(plain, score, beam)
-                val keepComp = if (useComp && comp.isNotEmpty()) {
-                    val cs = DoubleArray(n)
-                    for (i in comp) cs[i] = score[i] + compoundPruneWeight * hPrior[cHist[i]]
-                    topK(comp, cs, compoundBeam)
-                } else IntArray(0)
-                keep = keepPlain + keepComp
+                for (i in 0 until n) {
+                    selScore[i] = logAddExp(cPb[i], cPnb[i])
+                    if (cHist[i] == 0) nPlain++
+                }
+                count = selectTop(n, nPlain, beam, true, 0)
+                if (useComp && nPlain < n) {
+                    for (i in 0 until n) if (cHist[i] != 0) selScore[i] += compoundPruneWeight * hPrior[cHist[i]]
+                    count = selectTop(n, n - nPlain, compoundBeam, false, count)
+                }
             } else {
-                keep = IntArray(n) { it }
+                ensureBeam(n)
+                for (i in 0 until n) keepCandidate(i, i)
+                count = n
             }
-            count = keep.size
-            nodes = IntArray(count) { cNodes[keep[it]] }
-            hists = IntArray(count) { cHist[keep[it]] }
-            pb = DoubleArray(count) { cPb[keep[it]] }
-            pnb = DoubleArray(count) { cPnb[keep[it]] }
         }
         val out = ArrayList<LexiconHit>()
         for (s in 0 until count) {
-            val node = nodes[s]
+            val node = bNodes[s]
             var lo = 0
             var hi = wordNode.size
             while (lo < hi) {               // first word entry of this node
@@ -466,8 +552,8 @@ class LexiconTrie private constructor(
                 if (wordNode[mid] < node) lo = mid + 1 else hi = mid
             }
             if (lo >= wordNode.size || wordNode[lo] != node) continue
-            val tot = logAddExp(pb[s], pnb[s])
-            var h = hists[s]
+            val tot = logAddExp(bPb[s], bPnb[s])
+            var h = bHists[s]
             if (h == 0) {
                 var i = lo
                 while (i < wordNode.size && wordNode[i] == node) {
@@ -605,6 +691,11 @@ class LexiconTrie private constructor(
 
     companion object {
         private const val NEG = -1e30
+
+        // ln(1 + e^-d) for d = 0, 1/64, 2/64, ... up to LSE_MAX (one extra entry for the interpolation)
+        private const val LSE_STEPS = 64.0
+        private const val LSE_MAX = 20.0
+        private val LSE_TABLE = DoubleArray((LSE_MAX * LSE_STEPS).toInt() + 2) { ln1p(exp(-it / LSE_STEPS)) }
 
         /**
          * A small in-memory trie (no compound parts) over [entries] (word, log frequency), numbered like

@@ -70,6 +70,8 @@ class SwipeDecoderGoldenTest {
         decoder.shortlistFreqWeight = settings["shortlist_freq_weight"]!!.jsonPrimitive.double
         settings["novel_penalty"]?.let { decoder.novelPenalty = it.jsonPrimitive.double }
         settings["compound_beam"]?.let { decoder.lexicon.compoundBeam = it.jsonPrimitive.int }
+        // the reference searched without emission pruning unless its settings say otherwise
+        decoder.lexicon.emitPrune = settings["emit_prune"]?.jsonPrimitive?.float ?: Float.NEGATIVE_INFINITY
 
         val cases = golden["swipes"]!!.jsonArray
         var maxTraceDiff = 0.0
@@ -179,6 +181,8 @@ class SwipeDecoderGoldenTest {
         decoder.shortlistFreqWeight = settings["shortlist_freq_weight"]!!.jsonPrimitive.double
         settings["novel_penalty"]?.let { decoder.novelPenalty = it.jsonPrimitive.double }
         settings["compound_beam"]?.let { decoder.lexicon.compoundBeam = it.jsonPrimitive.int }
+        // the reference searched without emission pruning unless its settings say otherwise
+        decoder.lexicon.emitPrune = settings["emit_prune"]?.jsonPrimitive?.float ?: Float.NEGATIVE_INFINITY
         var top1Same = 0
         var top5Same = 0
         var top1Correct = 0
