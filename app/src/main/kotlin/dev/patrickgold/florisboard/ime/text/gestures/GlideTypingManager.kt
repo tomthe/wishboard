@@ -94,6 +94,7 @@ class GlideTypingManager(context: Context) : GlideTypingGesture.Listener {
                         try {
                             // commitGesture only changes case when shift or caps lock is active, so our capitalisation survives
                             val inText = keyboardManager.fixCase(words.first())
+                            nlpManager.noteGlideCommit(inText) // [swipe-neural] no word completion for it
                             keyboardManager.commitGesture(words.first())
                             val swipeId = logSwipe(neuralGesture, textBefore, cands, inText, join)
                             // the other candidates go to the bar above the keys; tapping one replaces the word

@@ -214,6 +214,9 @@ class NlpManager(context: Context) {
                 emojiSuggestions.isNotEmpty() && prefs.emoji.suggestionType.get().prefix.isNotEmpty() -> {
                     emptyList()
                 }
+                // [swipe-neural] the composing word is the one a glide just committed: the bar shows the glide
+                // alternatives, so do not run word completion (it would compete with the next swipe for the CPU)
+                isGlideWord(content.composingText.toString()) -> emptyList()
                 else -> {
                     getSuggestionProvider(subtype).suggest(
                         subtype = subtype,
@@ -245,6 +248,19 @@ class NlpManager(context: Context) {
 
     @Volatile
     private var glideSetTime = 0L
+
+    /** Call just before a glide commits [wordInText]; its alternatives follow with [suggestGlideAlternatives]. */
+    fun noteGlideCommit(wordInText: String) {
+        glideAlternatives = emptyList()
+        glideWord = wordInText
+        glideSetTime = SystemClock.uptimeMillis()
+    }
+
+    private fun isGlideWord(composing: String): Boolean {
+        val word = glideWord ?: return false
+        // a joined glide stands as "previous word" in the bar; the composing text is its last word
+        return composing.isNotEmpty() && (composing == word || word.endsWith(" $composing"))
+    }
 
     fun suggestGlideAlternatives(wordInText: String, alternatives: List<SuggestionCandidate>) {
         glideWord = wordInText
