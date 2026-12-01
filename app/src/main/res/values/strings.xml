@@ -616,8 +616,9 @@
 
     <string name="setup__grant_notification_permission__title">Permit Crash Report Notifications</string>
     <string name="setup__grant_notification_permission__description">As of Android 13+, apps must ask for permission to
-        send notifications. In WishBoard, this is only used to open a crash report screen in the event of a crash.
-        This permission can be changed at any time in the system settings.
+        send notifications. WishBoard uses this only to show a notification if it crashes; tapping it opens the
+        crash details on your phone. Nothing is sent anywhere. This permission can be changed at any time in the
+        system settings.
     </string>
     <string name="setup__grant_notification_permission__btn">Grant Permission</string>
 
