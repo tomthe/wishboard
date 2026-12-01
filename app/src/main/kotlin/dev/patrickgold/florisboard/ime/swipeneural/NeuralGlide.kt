@@ -88,6 +88,8 @@ object NeuralGlide {
                 fun asset(name: String): ByteArray =
                     app.assets.open("$ASSET_DIR/$name").use { it.readBytes() }.also { crc.update(it) }
                 val env = OrtEnvironment.getEnvironment()
+                // no telemetry (the manifest also removes ONNX Runtime's telemetry starter)
+                runCatching { env.setTelemetry(false) }
                 val d = SwipeDecoder(
                     OrtEncoder(env, asset("encoder.onnx"), ENCODER_THREADS),
                     OrtLanguageModel(env, asset("lm.onnx"), LM_THREADS),

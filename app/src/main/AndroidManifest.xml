@@ -37,6 +37,13 @@
         <!-- Allow app to be profiled for benchmarking and baseline profile generation -->
         <profileable android:shell="true"/>
 
+        <!-- [swipe-neural] onnxruntime-android starts Microsoft telemetry (1DS) from this provider at app start.
+             WishBoard sends no telemetry: drop the provider in every edition. -->
+        <provider
+            android:name="ai.onnxruntime.TelemetryInitializer"
+            android:authorities="${applicationId}.onnxruntime_telemetry_initializer"
+            tools:node="remove" />
+
         <!-- IME service -->
         <service
             android:name="dev.patrickgold.florisboard.FlorisImeService"

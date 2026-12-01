@@ -4,7 +4,7 @@
 
 ## English
 
-WishBoard does not have the Android internet permission and cannot send anything anywhere by itself.
+WishBoard does not have the Android internet permission and cannot send anything anywhere by itself. The ONNX Runtime library used for swipe recognition contains Microsoft telemetry; WishBoard switches it off and removes the network permissions the library asks for.
 
 **What stays on your phone**
 
@@ -37,7 +37,7 @@ a file on your phone. It records nothing else and is also shared only by you.
 
 ## Deutsch
 
-WishBoard hat keine Internetberechtigung und kann von sich aus nichts versenden.
+WishBoard hat keine Internetberechtigung und kann von sich aus nichts versenden. Die Bibliothek ONNX Runtime, die die Wischerkennung ausführt, enthält Telemetrie von Microsoft; WishBoard schaltet sie ab und entfernt die Netzwerkberechtigungen, die die Bibliothek anfordert.
 
 **Was auf dem Handy bleibt**
 
