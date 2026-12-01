@@ -72,7 +72,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "de.tomthe.wishboard.german" // [swipe-neural] Wishboard, a fork: its own app id, installs next to FlorisBoard
+        applicationId = "de.tomthe.wishboard" // [swipe-neural] WishBoard, a fork: its own app id; each edition below sets its own
         minSdk = projectMinSdk.toInt()
         targetSdk = projectTargetSdk.toInt()
         versionCode = projectVersionCode.toInt()
@@ -93,6 +93,18 @@ android {
                     srcDirs("src/main/kotlin")
                 }
             }
+        }
+    }
+
+    // [swipe-neural] WishBoard editions. Each is its own app (app id, name), built from the same code:
+    //   german: the German decoder model is inside the APK (src/german/assets), no internet permission.
+    // Edition-specific code, resources, assets and manifest entries go into src/<edition>/.
+    // The app name is set per edition and build type in androidComponents below.
+    flavorDimensions += "edition"
+    productFlavors {
+        create("german") {
+            dimension = "edition"
+            applicationId = "de.tomthe.wishboard.german"
         }
     }
 
@@ -121,7 +133,6 @@ android {
             resValue("mipmap", "floris_app_icon", "@mipmap/ic_app_icon_debug")
             resValue("mipmap", "floris_app_icon_round", "@mipmap/ic_app_icon_debug_round")
             resValue("drawable", "floris_app_icon_foreground", "@drawable/ic_app_icon_debug_foreground")
-            resValue("string", "floris_app_name", "WishBoard-German Debug")
         }
 
         create("beta") {
@@ -135,7 +146,6 @@ android {
             resValue("mipmap", "floris_app_icon", "@mipmap/ic_app_icon_beta")
             resValue("mipmap", "floris_app_icon_round", "@mipmap/ic_app_icon_beta_round")
             resValue("drawable", "floris_app_icon_foreground", "@drawable/ic_app_icon_beta_foreground")
-            resValue("string", "floris_app_name", "WishBoard-German Beta")
         }
 
         named("release") {
@@ -148,7 +158,6 @@ android {
             resValue("mipmap", "floris_app_icon", "@mipmap/ic_app_icon_stable")
             resValue("mipmap", "floris_app_icon_round", "@mipmap/ic_app_icon_stable_round")
             resValue("drawable", "floris_app_icon_foreground", "@drawable/ic_app_icon_stable_foreground")
-            resValue("string", "floris_app_name", "WishBoard-German")
         }
 
         create("benchmark") {
@@ -160,7 +169,6 @@ android {
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += listOf("release")
 
-            resValue("string", "floris_app_name", "WishBoard-German Bench")
         }
     }
 
@@ -189,6 +197,26 @@ android {
         unitTests.all {
             it.useJUnitPlatform()
         }
+    }
+}
+
+// [swipe-neural] app name = edition name + build type ("WishBoard-German", "WishBoard-German Debug", ...)
+androidComponents {
+    onVariants { variant ->
+        val edition = when (variant.flavorName) {
+            "german" -> "WishBoard-German"
+            else -> error("no app name for edition ${variant.flavorName}")
+        }
+        val suffix = when (variant.buildType) {
+            "debug" -> " Debug"
+            "beta" -> " Beta"
+            "benchmark" -> " Bench"
+            else -> ""
+        }
+        variant.resValues.put(
+            variant.makeResValueKey("string", "floris_app_name"),
+            com.android.build.api.variant.ResValue(edition + suffix, null),
+        )
     }
 }
 

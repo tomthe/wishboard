@@ -25,7 +25,7 @@ import kotlin.test.assertTrue
  * lexicon files that ship in the app's assets.
  */
 class SwipeDecoderGoldenTest {
-    private val assets = File("src/main/assets/swipe_neural")
+    private val assets = File("src/german/assets/swipe_neural")
     private val golden: JsonObject by lazy {
         Json.parseToJsonElement(File("src/test/resources/swipe_neural/golden.json").readText(Charsets.UTF_8)).jsonObject
     }

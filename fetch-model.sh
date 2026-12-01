@@ -23,7 +23,7 @@ else
 fi
 echo "$SHA  $ZIP" | sha256sum -c -
 unzip -q "$ZIP" -d "$TMP/m"
-ASSETS=app/src/main/assets/swipe_neural
+ASSETS=app/src/german/assets/swipe_neural  # the German edition bundles the model
 TESTRES=app/src/test/resources/swipe_neural
 mkdir -p "$ASSETS" "$TESTRES"
 cp "$TMP/m/encoder.onnx" "$TMP/m/lm.onnx" "$TMP/m/lexicon.bin" "$TMP/m/tokenizer.txt" "$ASSETS/"

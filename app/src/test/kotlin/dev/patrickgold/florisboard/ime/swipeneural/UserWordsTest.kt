@@ -11,7 +11,7 @@ import kotlin.test.assertTrue
 /** User words (user dictionary, words picked from the bar): extra trie and score bonus. No models needed. */
 class UserWordsTest {
     private val tokenizer: BpeTokenizer by lazy {
-        BpeTokenizer.load(File("src/main/assets/swipe_neural/tokenizer.txt").readText(Charsets.UTF_8))
+        BpeTokenizer.load(File("src/german/assets/swipe_neural/tokenizer.txt").readText(Charsets.UTF_8))
     }
 
     /** An "encoder" that is sure about one key sequence, 3 frames per key. */

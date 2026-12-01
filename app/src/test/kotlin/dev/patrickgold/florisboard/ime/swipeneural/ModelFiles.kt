@@ -8,10 +8,10 @@ import java.io.File
  */
 internal fun modelFilesPresent(): Boolean {
     val needed = listOf(
-        "src/main/assets/swipe_neural/encoder.onnx",
-        "src/main/assets/swipe_neural/lm.onnx",
-        "src/main/assets/swipe_neural/lexicon.bin",
-        "src/main/assets/swipe_neural/tokenizer.txt",
+        "src/german/assets/swipe_neural/encoder.onnx",
+        "src/german/assets/swipe_neural/lm.onnx",
+        "src/german/assets/swipe_neural/lexicon.bin",
+        "src/german/assets/swipe_neural/tokenizer.txt",
         "src/test/resources/swipe_neural/golden.json",
     )
     val missing = needed.filter { !File(it).exists() }

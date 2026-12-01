@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [swipe-neural] German edition: the model is inside the APK and the app never goes online.
+     onnxruntime-android's manifest asks for INTERNET and ACCESS_NETWORK_STATE (ONNX Runtime does not need
+     them for on-device inference); drop both so the app has no network access at all. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
+
+</manifest>
