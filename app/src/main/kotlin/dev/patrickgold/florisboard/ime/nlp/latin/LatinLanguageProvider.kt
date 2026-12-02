@@ -26,6 +26,7 @@ import dev.patrickgold.florisboard.ime.nlp.SuggestionCandidate
 import dev.patrickgold.florisboard.ime.nlp.SuggestionProvider
 import dev.patrickgold.florisboard.ime.nlp.WordSuggestionCandidate
 import dev.patrickgold.florisboard.ime.swipeneural.NeuralGlide
+import dev.patrickgold.florisboard.ime.swipeneural.NextWordCandidate
 import dev.patrickgold.florisboard.lib.devtools.flogDebug
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -111,7 +112,7 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
         // ranked by its language model (the stock provider has no implementation)
         if (subtype.primaryLocale.language != "de" || !NeuralGlide.isReady) return emptyList()
         val typed = content.composingText
-        if (typed.isEmpty()) return emptyList()
+        if (typed.isEmpty()) return predictNextWord(content, maxCandidateCount)
         val before = content.textBeforeSelection.removeSuffix(typed)
         val words = withContext(Dispatchers.Default) { NeuralGlide.complete(typed, before, maxCandidateCount) }
         return words.map {
@@ -137,6 +138,22 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
             }
         }
         return suggestions*/
+    }
+
+    /**
+     * [swipe-neural] No word is being typed: the words the language model expects next. Only at a word
+     * boundary with text before it (after a space or line break, or right after a word picked from the bar,
+     * where the space is still pending), and not with the cursor inside a word or with a selection.
+     */
+    private suspend fun predictNextWord(content: EditorContent, maxCandidateCount: Int): List<SuggestionCandidate> {
+        if (content.selection.isSelectionMode) return emptyList()
+        val before = content.textBeforeSelection
+        if (before.isBlank()) return emptyList()
+        val last = before.last()
+        if (!last.isWhitespace() && !last.isLetter()) return emptyList()
+        if (content.textAfterSelection.firstOrNull()?.isLetterOrDigit() == true) return emptyList()
+        val words = withContext(Dispatchers.Default) { NeuralGlide.predictNext(before, maxCandidateCount) }
+        return words.map { NextWordCandidate(it, sourceProvider = this) }
     }
 
     override suspend fun notifySuggestionAccepted(subtype: Subtype, candidate: SuggestionCandidate) {

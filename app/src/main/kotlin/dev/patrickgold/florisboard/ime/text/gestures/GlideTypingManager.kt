@@ -34,6 +34,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.florisboard.lib.kotlin.collectLatestIn
 import kotlin.math.min
 
 /**
@@ -62,6 +63,10 @@ class GlideTypingManager(context: Context) : GlideTypingGesture.Listener {
     init {
         NeuralGlide.ensureLoaded(context)
         UsageLog.init(context)
+        // [swipe-neural] thread settings changed in the settings: rebuild the model sessions
+        prefs.glide.neuralLmThreads.asFlow().collectLatestIn(scope) { NeuralGlide.onThreadSettingsChanged() }
+        prefs.glide.neuralEncoderThreads.asFlow().collectLatestIn(scope) { NeuralGlide.onThreadSettingsChanged() }
+        prefs.glide.neuralThreadSpinning.asFlow().collectLatestIn(scope) { NeuralGlide.onThreadSettingsChanged() }
     }
 
     override fun onGlideComplete(data: GlideTypingGesture.Detector.PointerData) {

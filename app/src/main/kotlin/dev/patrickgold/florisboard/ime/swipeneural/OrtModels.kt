@@ -12,10 +12,16 @@ import ai.onnxruntime.TensorInfo
 import java.nio.FloatBuffer
 import java.nio.LongBuffer
 
-private fun sessionOptions(threads: Int): OrtSession.SessionOptions {
+/**
+ * [spinning] false: worker threads sleep between runs instead of busy-waiting for more work. Spinning
+ * makes a run that follows at once start a little faster, but keeps cores awake after every swipe and
+ * keystroke (it is ONNX Runtime's default).
+ */
+private fun sessionOptions(threads: Int, spinning: Boolean): OrtSession.SessionOptions {
     val o = OrtSession.SessionOptions()
     o.setIntraOpNumThreads(threads)
     o.setInterOpNumThreads(1)
+    o.addConfigEntry("session.intra_op.allow_spinning", if (spinning) "1" else "0")
     return o
 }
 
@@ -27,8 +33,16 @@ private fun floats(t: OnnxTensor): FloatArray {
 }
 
 /** encoder.onnx: xy [T, 2] in key units, aspect [1] -> logp [T, 27]. */
-class OrtEncoder(private val env: OrtEnvironment, model: ByteArray, threads: Int) : EncoderModel {
-    private val session = env.createSession(model, sessionOptions(threads))
+class OrtEncoder(private val env: OrtEnvironment, model: ByteArray, threads: Int, spinning: Boolean = false) : EncoderModel {
+    private var session = env.createSession(model, sessionOptions(threads, spinning))
+
+    /** Replaces the session by one with other thread settings (same model file); waits for a run in progress. */
+    @Synchronized
+    fun rebuild(model: ByteArray, threads: Int, spinning: Boolean) {
+        val old = session
+        session = env.createSession(model, sessionOptions(threads, spinning))
+        old.close()
+    }
 
     @Synchronized
     override fun run(xy: FloatArray, frames: Int, aspect: Float): FloatArray {
@@ -46,15 +60,25 @@ class OrtEncoder(private val env: OrtEnvironment, model: ByteArray, threads: Int
  * lm.onnx: one incremental step of the language model.
  *   ids [B, L], past_k / past_v [layers, heads, P, headDim] (keys and values of earlier tokens, shared by the batch)
  *   -> next_lp [B, L] (log P of the following given token), end_lp [B, L] (log P that a word ends after this
- *      position), k / v [layers, B, heads, L, headDim] of the new tokens.
+ *      position), k / v [layers, B, heads, L, headDim] of the new tokens, and (bundles from v4n on)
+ *      last_lp [B, V] (log P of every token as the one after the last position).
  * The context is run once and its keys/values are reused for every candidate word.
  */
-class OrtLanguageModel(private val env: OrtEnvironment, model: ByteArray, threads: Int) : LanguageModel {
-    private val session = env.createSession(model, sessionOptions(threads))
+class OrtLanguageModel(private val env: OrtEnvironment, model: ByteArray, threads: Int, spinning: Boolean = false) : LanguageModel {
+    private var session = env.createSession(model, sessionOptions(threads, spinning))
+
+    /** Replaces the session by one with other thread settings (same model file); waits for a run in progress. */
+    @Synchronized
+    fun rebuild(model: ByteArray, threads: Int, spinning: Boolean) {
+        val old = session
+        session = env.createSession(model, sessionOptions(threads, spinning))
+        old.close()
+    }
     override val maxTokens: Int = 64
     private val layers: Long
     private val heads: Long
     private val headDim: Long
+    private val hasNextTokenOutput = session.outputNames.contains("last_lp")
 
     init {
         val shape = (session.inputInfo["past_k"]!!.info as TensorInfo).shape
@@ -63,9 +87,12 @@ class OrtLanguageModel(private val env: OrtEnvironment, model: ByteArray, thread
         headDim = shape[3]
     }
 
-    private class Step(val nextLp: FloatArray, val endLp: FloatArray, val k: FloatArray, val v: FloatArray)
+    private class Step(val nextLp: FloatArray, val endLp: FloatArray, val k: FloatArray, val v: FloatArray, val lastLp: FloatArray)
 
-    private fun step(ids: LongArray, batch: Int, len: Int, pastK: FloatArray, pastV: FloatArray, past: Int, wantCache: Boolean): Step {
+    private fun step(
+        ids: LongArray, batch: Int, len: Int, pastK: FloatArray, pastV: FloatArray, past: Int, wantCache: Boolean,
+        wantLast: Boolean = false,
+    ): Step {
         val pastShape = longArrayOf(layers, heads, past.toLong(), headDim)
         OnnxTensor.createTensor(env, LongBuffer.wrap(ids), longArrayOf(batch.toLong(), len.toLong())).use { x ->
             OnnxTensor.createTensor(env, FloatBuffer.wrap(pastK), pastShape).use { pk ->
@@ -76,6 +103,7 @@ class OrtLanguageModel(private val env: OrtEnvironment, model: ByteArray, thread
                             floats(res.get("end_lp").get() as OnnxTensor),
                             if (wantCache) floats(res.get("k").get() as OnnxTensor) else EMPTY,
                             if (wantCache) floats(res.get("v").get() as OnnxTensor) else EMPTY,
+                            if (wantLast) floats(res.get("last_lp").get() as OnnxTensor) else EMPTY,
                         )
                     }
                 }
@@ -107,6 +135,34 @@ class OrtLanguageModel(private val env: OrtEnvironment, model: ByteArray, thread
             var lp = 0.0
             for (j in 0 until n) lp += out.nextLp[b * len + j]
             lp + out.endLp[b * len + n]
+        }
+    }
+
+    @Synchronized
+    override fun start(context: IntArray): LmState? {
+        if (!hasNextTokenOutput || context.isEmpty()) return null
+        val n = context.size
+        // one row: k / v [layers, 1, heads, n, headDim] have the layout of [layers, heads, n, headDim]
+        val out = step(LongArray(n) { context[it].toLong() }, 1, n, EMPTY, EMPTY, 0, wantCache = true, wantLast = true)
+        return LmState(out.lastLp, out.k, out.v, n)
+    }
+
+    @Synchronized
+    override fun scoreAfter(state: LmState, words: List<IntArray>): DoubleArray {
+        val len = words.maxOf { it.size }
+        if (len == 0) return DoubleArray(words.size) { Double.NEGATIVE_INFINITY }
+        val ids = LongArray(words.size * len)
+        for ((b, w) in words.withIndex()) {
+            for (j in w.indices) ids[b * len + j] = w[j].toLong()
+        }
+        val out = step(ids, words.size, len, state.k, state.v, state.length, false)
+        return DoubleArray(words.size) { b ->
+            val w = words[b]
+            if (w.isEmpty()) return@DoubleArray Double.NEGATIVE_INFINITY
+            // first token from the context's own prediction, the others from the row, then the word end
+            var lp = state.nextLogProbs[w[0]].toDouble()
+            for (j in 0 until w.size - 1) lp += out.nextLp[b * len + j]
+            lp + out.endLp[b * len + w.size - 1]
         }
     }
 

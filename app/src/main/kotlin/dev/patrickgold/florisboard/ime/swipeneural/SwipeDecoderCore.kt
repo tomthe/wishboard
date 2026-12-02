@@ -818,6 +818,13 @@ class BpeTokenizer private constructor(
     private val unk = vocab["<unk>"] ?: 1
     private val cache = HashMap<String, IntArray>()
 
+    /** Per token id: does the token start a word (the word marker followed by a letter)? */
+    val startsWord: BooleanArray by lazy {
+        val out = BooleanArray((vocab.values.maxOrNull() ?: -1) + 1)
+        for ((s, i) in vocab) out[i] = s.length > 1 && s[0] == '▁' && s[1].isLetter()
+        out
+    }
+
     private fun isPunct(cp: Int): Boolean {
         if ((cp in 33..47) || (cp in 58..64) || (cp in 91..96) || (cp in 123..126)) return true
         return when (Character.getType(cp).toByte()) {
@@ -976,7 +983,25 @@ interface LanguageModel {
      * context: tokens of the text before the word, at least one (the line-break token comes first).
      */
     fun scoreWords(context: IntArray, words: List<IntArray>): DoubleArray
+
+    /**
+     * Reads [context] (at least one token) and returns what may follow it, or null if the model file
+     * cannot tell (bundles older than v4n have no next-token output).
+     */
+    fun start(context: IntArray): LmState? = null
+
+    /**
+     * log P(word, and that the word ends there | the context of [state]) for each candidate. Same value as
+     * [scoreWords], but the context is not read again.
+     */
+    fun scoreAfter(state: LmState, words: List<IntArray>): DoubleArray = throw UnsupportedOperationException()
 }
+
+/**
+ * A context the language model has read: [nextLogProbs] is log P(next token | context) per token id, [k]
+ * and [v] are the cached keys/values of the [length] context tokens.
+ */
+class LmState(val nextLogProbs: FloatArray, val k: FloatArray, val v: FloatArray, val length: Int)
 
 class SwipeDecoder(
     private val encoder: EncoderModel,
@@ -1099,7 +1124,34 @@ class SwipeDecoder(
     }
 
     /** Shortlist size for word completion before the language model ranks it. */
-    var completionShortlist = 40
+    var completionShortlist = 20
+
+    /**
+     * Language-model scores of completion candidates for one text before the word. While a word is typed
+     * that text stays the same and the candidates mostly narrow, so later keystrokes find most or all of
+     * their words here and the model scores only the new ones.
+     */
+    private val completionScores = HashMap<String, Double>()
+    private var completionScoresContext: String? = null
+
+    /** How many words the language model scored for the last [complete] call (0: all were known). */
+    @Volatile
+    var lastCompletionScored = 0
+        private set
+
+    private fun completionLmScores(textBefore: String, words: List<String>): DoubleArray = synchronized(completionScores) {
+        if (completionScoresContext != textBefore) {
+            completionScores.clear()
+            completionScoresContext = textBefore
+        }
+        val unseen = words.filter { !completionScores.containsKey(it) }
+        if (unseen.isNotEmpty()) {
+            val lps = lmScores(textBefore, unseen)
+            for (i in unseen.indices) completionScores[unseen[i]] = lps[i]
+        }
+        lastCompletionScored = unseen.size
+        DoubleArray(words.size) { completionScores[words[it]]!! }
+    }
 
     /**
      * Word completion while tapping: words that start with [typed] (the letters typed so far), ranked by
@@ -1138,8 +1190,76 @@ class SwipeDecoder(
         if (best.isEmpty()) return emptyList()
         val short = best.entries.sortedByDescending { it.value }.take(n).map { it.key }
         if (!useLm || short.size == 1 || isStale()) return short.take(max)
-        val lps = lmScores(textBefore, short)
+        val lps = completionLmScores(textBefore, short)
         return short.indices.sortedByDescending { lps[it] + (uw?.bonusFor(short[it]) ?: 0.0) }.map { short[it] }.take(max)
+    }
+
+    /** Next-word prediction: how many first tokens are followed up, and how many words per token. */
+    var predictTokens = 8
+    var predictWordsPerToken = 3
+
+    /** The word list is cased, so sentence starts need the capitalised forms of the commonest words. */
+    private val predictVocabulary = 20_000
+    private val predictCapitalised = 3_000
+
+    /**
+     * First token -> the most frequent words that start with it (as listed, and capitalised for the
+     * commonest ones), best first. Built on first use: about 23,000 words are tokenised.
+     */
+    private val wordsByFirstToken: HashMap<Int, ArrayList<String>> by lazy {
+        val index = HashMap<Int, ArrayList<String>>()
+        fun add(w: String) {
+            val ids = tokenizer.encode(w)
+            if (ids.isEmpty()) return
+            val list = index.getOrPut(ids[0]) { ArrayList(predictWordsPerToken) }
+            if (list.size < predictWordsPerToken && !list.contains(w)) list.add(w)
+        }
+        val top = lexicon.topWordsUnder(IntArray(0), predictVocabulary, { true }, maxVisits = 40 * predictVocabulary)
+        for ((rank, e) in top.withIndex()) {
+            val w = e.first
+            if (w.length < 2 || !w.all { it.isLetter() }) continue
+            add(w)
+            if (rank < predictCapitalised && w[0].isLowerCase()) add(w.substring(0, 1).uppercase(Locale.GERMAN) + w.substring(1))
+        }
+        index
+    }
+
+    /** Does the one-time work of [complete] and [predictNext] ahead of the first keystroke. */
+    fun warmUp() {
+        lexicon.topWordsUnder(IntArray(0), 1, { true })
+        wordsByFirstToken.size
+    }
+
+    /**
+     * Next-word prediction: the most likely words to follow [textBefore], best first. The language model
+     * reads the text once; its [predictTokens] most likely word-starting tokens select the candidate
+     * words (the most frequent words that begin with each), which it then scores in full, plus the
+     * user-word bonus. Empty if the model file has no next-token output, or if [isStale].
+     */
+    fun predictNext(textBefore: String, max: Int, isStale: () -> Boolean = { false }): List<String> {
+        val index = wordsByFirstToken
+        val ctx = tokenizer.contextIds(textBefore, maxContext)
+        if (isStale()) return emptyList()
+        val state = lm.start(ctx) ?: return emptyList()
+        val lp = state.nextLogProbs
+        val starts = tokenizer.startsWord
+        // the best word-starting tokens, kept sorted (predictTokens is small)
+        val best = IntArray(predictTokens) { -1 }
+        for (t in 0 until min(lp.size, starts.size)) {
+            if (!starts[t] || !index.containsKey(t)) continue
+            var i = best.size
+            while (i > 0 && (best[i - 1] < 0 || lp[t] > lp[best[i - 1]])) i--
+            if (i == best.size) continue
+            for (j in best.size - 1 downTo i + 1) best[j] = best[j - 1]
+            best[i] = t
+        }
+        val words = ArrayList<String>()
+        for (t in best) if (t >= 0) words.addAll(index[t]!!)
+        if (words.isEmpty() || isStale()) return emptyList()
+        val room = lm.maxTokens - ctx.size
+        val scores = lm.scoreAfter(state, words.map { tokenizer.encode(it).let { t -> if (t.size > room) t.copyOf(room) else t } })
+        val uw = userWords
+        return words.indices.sortedByDescending { scores[it] + (uw?.bonusFor(words[it]) ?: 0.0) }.map { words[it] }.take(max)
     }
 
     /**

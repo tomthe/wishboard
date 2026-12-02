@@ -21,6 +21,11 @@
     <string name="swipe_home_more_summary">Zwischenablage, Emojis, Erweiterungen, Sicherung, Erweitert, Info</string>
 
     <!-- Seite "Mehr" -->
+    <string name="swipe_threads_group">Wisch-Erkennung: Tempo und Akku</string>
+    <string name="swipe_threads_lm_label">Threads des Sprachmodells</string>
+    <string name="swipe_threads_encoder_label">Threads des Wisch-Encoders</string>
+    <string name="swipe_threads_spinning_label">Threads aktiv warten lassen</string>
+    <string name="swipe_threads_spinning_summary">Threads warten aktiv auf das nächste Wort: reagiert evtl. etwas schneller, braucht mehr Akku</string>
     <string name="swipe_more_clipboard_summary">Verlauf und Vorschläge der Zwischenablage</string>
     <string name="swipe_more_media_summary">Hautfarbe, Emoji-Verlauf und Emoji-Vorschläge</string>
     <string name="swipe_more_ext_summary">Zusätzliche Designs, Layouts und Sprachpakete importieren</string>

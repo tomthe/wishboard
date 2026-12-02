@@ -48,6 +48,7 @@ import dev.patrickgold.florisboard.ime.nlp.PunctuationRule
 import dev.patrickgold.florisboard.ime.nlp.SuggestionCandidate
 import dev.patrickgold.florisboard.ime.swipeneural.GlideAlternativeCandidate
 import dev.patrickgold.florisboard.ime.swipeneural.NeuralGlide
+import dev.patrickgold.florisboard.ime.swipeneural.NextWordCandidate
 import dev.patrickgold.florisboard.ime.swipecollect.UsageLog
 import dev.patrickgold.florisboard.ime.nlp.WordSuggestionCandidate
 import dev.patrickgold.florisboard.ime.popup.PopupMappingComponent
@@ -309,7 +310,8 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
                 }
             }
             else -> {
-                if (candidate is WordSuggestionCandidate) {
+                // a predicted next word is logged like any other suggestion, but never learned
+                if (candidate is WordSuggestionCandidate || candidate is NextWordCandidate) {
                     val text = candidate.text.toString()
                     try {
                         // [swipe-collect] auto-commits (on space) are logged too, but only taps teach the dictionary
@@ -317,7 +319,7 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
                     } catch (e: Throwable) {
                         // the log must never disturb typing
                     }
-                    if (fromBar) onWordPickedFromBar(text)
+                    if (fromBar && candidate is WordSuggestionCandidate) onWordPickedFromBar(text)
                 }
                 editorInstance.commitCompletion(candidate)
             }

@@ -19,6 +19,7 @@ package dev.patrickgold.florisboard.app.settings.gestures
 import androidx.compose.runtime.Composable
 import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.app.enumDisplayEntriesOf
+import dev.patrickgold.florisboard.ime.swipeneural.NeuralGlide
 import dev.patrickgold.florisboard.ime.text.gestures.SwipeAction
 import dev.patrickgold.florisboard.lib.compose.FlorisScreen
 import dev.patrickgold.jetpref.datastore.ui.DialogSliderPreference
@@ -62,6 +63,34 @@ fun GesturesScreen() = FlorisScreen {
                 prefs.glide.immediateBackspaceDeletesWord,
                 title = stringRes(R.string.pref__glide__immediate_backspace_deletes_word__label),
                 summary = stringRes(R.string.pref__glide__immediate_backspace_deletes_word__summary),
+                enabledIf = { prefs.glide.enabled isEqualTo true },
+            )
+        }
+
+        // [swipe-neural] CPU use of the decoder; changes apply at once (NeuralGlide.onThreadSettingsChanged)
+        PreferenceGroup(title = stringRes(R.string.swipe_threads_group)) {
+            DialogSliderPreference(
+                prefs.glide.neuralLmThreads,
+                title = stringRes(R.string.swipe_threads_lm_label),
+                valueLabel = { it.toString() },
+                min = 1,
+                max = NeuralGlide.MAX_THREADS,
+                stepIncrement = 1,
+                enabledIf = { prefs.glide.enabled isEqualTo true },
+            )
+            DialogSliderPreference(
+                prefs.glide.neuralEncoderThreads,
+                title = stringRes(R.string.swipe_threads_encoder_label),
+                valueLabel = { it.toString() },
+                min = 1,
+                max = NeuralGlide.MAX_THREADS,
+                stepIncrement = 1,
+                enabledIf = { prefs.glide.enabled isEqualTo true },
+            )
+            SwitchPreference(
+                prefs.glide.neuralThreadSpinning,
+                title = stringRes(R.string.swipe_threads_spinning_label),
+                summary = stringRes(R.string.swipe_threads_spinning_summary),
                 enabledIf = { prefs.glide.enabled isEqualTo true },
             )
         }

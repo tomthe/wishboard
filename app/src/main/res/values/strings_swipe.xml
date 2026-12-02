@@ -20,6 +20,13 @@
     <string name="swipe_home_more_title">More</string>
     <string name="swipe_home_more_summary">Clipboard, emoji, extensions, backup, advanced, about</string>
 
+    <!-- gestures screen: CPU use of the swipe decoder -->
+    <string name="swipe_threads_group">Swipe decoder: speed and battery</string>
+    <string name="swipe_threads_lm_label">Threads of the language model</string>
+    <string name="swipe_threads_encoder_label">Threads of the swipe encoder</string>
+    <string name="swipe_threads_spinning_label">Keep threads spinning</string>
+    <string name="swipe_threads_spinning_summary">Threads wait actively for the next word: may respond a little faster, uses more battery</string>
+
     <!-- "More" screen -->
     <string name="swipe_more_clipboard_summary">Clipboard history and suggestions</string>
     <string name="swipe_more_media_summary">Skin tone, emoji history and emoji suggestions</string>

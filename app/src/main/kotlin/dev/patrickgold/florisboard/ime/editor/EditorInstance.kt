@@ -38,6 +38,7 @@ import dev.patrickgold.florisboard.ime.text.composing.Appender
 import dev.patrickgold.florisboard.ime.text.composing.Composer
 import dev.patrickgold.florisboard.ime.text.key.KeyVariation
 import dev.patrickgold.florisboard.ime.swipecollect.UsageLog
+import dev.patrickgold.florisboard.ime.swipeneural.NeuralGlide
 import dev.patrickgold.florisboard.keyboardManager
 import dev.patrickgold.florisboard.lib.ext.ExtensionComponentName
 import dev.patrickgold.florisboard.nlpManager
@@ -156,6 +157,7 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
     override fun handleFinishInputView() {
         try {
             UsageLog.onFieldEnd() // [swipe-collect] last text snapshot, while the content is still known
+            NeuralGlide.flushLog() // [swipe-neural] timing lines gathered while typing
         } catch (e: Throwable) {
             // the log must never disturb typing
         }

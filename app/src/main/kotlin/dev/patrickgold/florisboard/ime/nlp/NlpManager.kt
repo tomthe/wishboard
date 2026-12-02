@@ -31,6 +31,7 @@ import dev.patrickgold.florisboard.ime.editor.EditorRange
 import dev.patrickgold.florisboard.ime.media.emoji.EmojiSuggestionProvider
 import dev.patrickgold.florisboard.ime.nlp.han.HanShapeBasedLanguageProvider
 import dev.patrickgold.florisboard.ime.nlp.latin.LatinLanguageProvider
+import dev.patrickgold.florisboard.ime.text.key.KeyVariation
 import dev.patrickgold.florisboard.keyboardManager
 import dev.patrickgold.florisboard.lib.util.NetworkUtils
 import dev.patrickgold.florisboard.subtypeManager
@@ -217,6 +218,9 @@ class NlpManager(context: Context) {
                 // [swipe-neural] the composing word is the one a glide just committed: the bar shows the glide
                 // alternatives, so do not run word completion (it would compete with the next swipe for the CPU)
                 isGlideWord(content.composingText.toString()) -> emptyList()
+                // [swipe-neural] nothing is being typed: the provider would predict the next word. Only in
+                // ordinary text fields with suggestions on (not passwords, numbers, addresses of any kind)
+                content.composingText.isEmpty() && !isNextWordPredictionAllowed() -> emptyList()
                 else -> {
                     getSuggestionProvider(subtype).suggest(
                         subtype = subtype,
@@ -236,6 +240,12 @@ class NlpManager(context: Context) {
                 }
             }
         }
+    }
+
+    private fun isNextWordPredictionAllowed(): Boolean {
+        val state = keyboardManager.activeState
+        return state.isComposingEnabled && state.keyVariation == KeyVariation.NORMAL &&
+            !editorInstance.activeInfo.isRawInputEditor
     }
 
     // [swipe-neural] Alternatives for the word a glide just committed. They are kept apart from the

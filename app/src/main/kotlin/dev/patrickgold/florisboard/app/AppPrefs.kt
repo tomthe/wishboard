@@ -363,6 +363,19 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
             key = "glide__immediate_backspace_deletes_word",
             default = true,
         )
+        // [swipe-neural] CPU threads of the swipe decoder's two models, and whether they busy-wait between runs
+        val neuralEncoderThreads = int(
+            key = "glide__neural_encoder_threads",
+            default = 2,
+        )
+        val neuralLmThreads = int(
+            key = "glide__neural_lm_threads",
+            default = 2,
+        )
+        val neuralThreadSpinning = boolean(
+            key = "glide__neural_thread_spinning",
+            default = false,
+        )
     }
 
     val inputFeedback = InputFeedback()

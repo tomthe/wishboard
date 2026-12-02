@@ -12,6 +12,7 @@ import android.os.Handler
 import android.os.Looper
 import android.view.MotionEvent
 import android.widget.Toast
+import dev.patrickgold.florisboard.app.FlorisPreferenceStore
 import dev.patrickgold.florisboard.ime.dictionary.DictionaryManager
 import dev.patrickgold.florisboard.ime.dictionary.FlorisUserDictionaryDatabase
 import dev.patrickgold.florisboard.ime.dictionary.UserDictionaryEntry
@@ -25,8 +26,30 @@ import java.util.zip.CRC32
 
 object NeuralGlide {
     private const val ASSET_DIR = "swipe_neural"
-    private const val LM_THREADS = 4
-    private const val ENCODER_THREADS = 2
+    /** Upper end of the thread sliders in the settings. */
+    const val MAX_THREADS = 8
+
+    private val prefs by FlorisPreferenceStore
+
+    /** Thread settings of the two ONNX sessions, from Settings > Swipe typing & gestures. */
+    private data class ThreadSettings(val encoder: Int, val lm: Int, val spinning: Boolean)
+
+    private fun threadSettings() = ThreadSettings(
+        prefs.glide.neuralEncoderThreads.get().coerceIn(1, MAX_THREADS),
+        prefs.glide.neuralLmThreads.get().coerceIn(1, MAX_THREADS),
+        prefs.glide.neuralThreadSpinning.get(),
+    )
+
+    @Volatile
+    private var appliedThreads: ThreadSettings? = null
+
+    @Volatile
+    private var ortEncoder: OrtEncoder? = null
+
+    @Volatile
+    private var ortLm: OrtLanguageModel? = null
+
+    private val threadSettingsLock = Any()
 
     /** Offer the joined form of two swiped words when the language model prefers it by at least this (log). */
     private const val JOIN_MIN_GAIN = 0.0
@@ -90,9 +113,12 @@ object NeuralGlide {
                 val env = OrtEnvironment.getEnvironment()
                 // no telemetry (the manifest also removes ONNX Runtime's telemetry starter)
                 runCatching { env.setTelemetry(false) }
+                val ts = threadSettings()
+                val enc = OrtEncoder(env, asset("encoder.onnx"), ts.encoder, ts.spinning)
+                val lm = OrtLanguageModel(env, asset("lm.onnx"), ts.lm, ts.spinning)
                 val d = SwipeDecoder(
-                    OrtEncoder(env, asset("encoder.onnx"), ENCODER_THREADS),
-                    OrtLanguageModel(env, asset("lm.onnx"), LM_THREADS),
+                    enc,
+                    lm,
                     LexiconTrie.load(asset("lexicon.bin")),
                     BpeTokenizer.load(String(asset("tokenizer.txt"), Charsets.UTF_8)),
                 )
@@ -101,15 +127,62 @@ object NeuralGlide {
                 dir.mkdirs()
                 logFile = File(dir, "timing.log")
                 loadUserWords(d)
+                ortEncoder = enc
+                ortLm = lm
+                appliedThreads = ts
                 decoder = d
                 val ms = System.currentTimeMillis() - t0
-                log("loaded in $ms ms")
+                log("loaded in $ms ms (threads: encoder ${ts.encoder}, lm ${ts.lm}, spinning ${ts.spinning})")
                 toast(app, "Swipe model loaded ($ms ms)")
+                try {
+                    // swiping works already; prepare word completion and next-word prediction
+                    val t1 = System.currentTimeMillis()
+                    d.warmUp()
+                    log("warm-up ${System.currentTimeMillis() - t1} ms")
+                } catch (e: Throwable) {
+                    log("warm-up failed: $e")
+                }
+                applyThreadSettings() // in case they were changed while the models loaded
             } catch (e: Throwable) {
                 loadError = e.toString()
                 toast(app, "Swipe model failed to load: $e")
             }
         }, "swipe-neural-load").start()
+    }
+
+    /**
+     * Rebuilds the two ONNX sessions if the thread settings differ from the ones in use. The word list
+     * and everything else stay loaded; a swipe made meanwhile waits for the new session. Does nothing
+     * before the models are loaded (loading reads the settings itself). Returns at once.
+     */
+    fun onThreadSettingsChanged() {
+        if (decoder == null || appliedThreads == threadSettings()) return
+        Thread({ applyThreadSettings() }, "swipe-neural-threads").start()
+    }
+
+    private fun applyThreadSettings() {
+        synchronized(threadSettingsLock) {
+            val app = appContext ?: return
+            val enc = ortEncoder ?: return
+            val lm = ortLm ?: return
+            val ts = threadSettings()
+            val old = appliedThreads
+            if (ts == old) return
+            try {
+                val t0 = System.currentTimeMillis()
+                fun asset(name: String): ByteArray = app.assets.open("$ASSET_DIR/$name").use { it.readBytes() }
+                if (old == null || ts.encoder != old.encoder || ts.spinning != old.spinning) {
+                    enc.rebuild(asset("encoder.onnx"), ts.encoder, ts.spinning)
+                }
+                if (old == null || ts.lm != old.lm || ts.spinning != old.spinning) {
+                    lm.rebuild(asset("lm.onnx"), ts.lm, ts.spinning)
+                }
+                appliedThreads = ts
+                log("threads: encoder ${ts.encoder}, lm ${ts.lm}, spinning ${ts.spinning} (rebuilt in ${System.currentTimeMillis() - t0} ms)")
+            } catch (e: Throwable) {
+                log("thread settings failed: $e")
+            }
+        }
     }
 
     private fun toast(context: Context, text: String) {
@@ -128,10 +201,37 @@ object NeuralGlide {
 
     /** Timings only, never text: this file is meant to be shared for debugging. */
     private fun log(line: String) {
+        if (logFile == null) return
+        val due = synchronized(logBuffer) {
+            logBuffer.append(System.currentTimeMillis()).append(' ').append(line).append('\n')
+            logBuffer.length >= LOG_FLUSH_CHARS || System.currentTimeMillis() - logFlushed >= LOG_FLUSH_MS
+        }
+        if (due) flushLog()
+    }
+
+    // Lines wait in memory and reach the file in batches, not with a file write per swipe and keystroke.
+    private const val LOG_FLUSH_CHARS = 8 * 1024
+    private const val LOG_FLUSH_MS = 60_000L
+    private val logBuffer = StringBuilder()
+
+    @Volatile
+    private var logFlushed = System.currentTimeMillis()
+
+    /**
+     * Writes the waiting timing lines to the file. Called when enough have gathered and when the keyboard
+     * closes, so the file is complete whenever it is looked at. Lines still waiting are lost if the
+     * process is killed.
+     */
+    fun flushLog() {
         val f = logFile ?: return
+        val text = synchronized(logBuffer) {
+            logFlushed = System.currentTimeMillis()
+            if (logBuffer.isEmpty()) return
+            logBuffer.toString().also { logBuffer.setLength(0) }
+        }
         try {
             if (f.length() > 512 * 1024) f.delete()
-            FileOutputStream(f, true).use { it.write(("${System.currentTimeMillis()} $line\n").toByteArray(Charsets.UTF_8)) }
+            FileOutputStream(f, true).use { it.write(text.toByteArray(Charsets.UTF_8)) }
         } catch (e: Throwable) {
             // not essential
         }
@@ -228,7 +328,8 @@ object NeuralGlide {
 
     // ------------------------------------------------------------------ word completion
 
-    private val completionRequest = java.util.concurrent.atomic.AtomicLong(0)
+    /** Counts completion and prediction requests and swipes: whatever came later makes the earlier ones stale. */
+    private val suggestionRequest = java.util.concurrent.atomic.AtomicLong(0)
 
     /**
      * Completions for the word being typed ([typed], the composing text), best first. Runs the language
@@ -237,15 +338,49 @@ object NeuralGlide {
      */
     fun complete(typed: String, textBeforeWord: String, max: Int): List<String> {
         val d = decoder ?: return emptyList()
-        val id = completionRequest.incrementAndGet()
+        val ticket = suggestionRequest.incrementAndGet()
         return try {
             refreshUserWordsIfStale(d)
             val t0 = System.nanoTime()
-            val out = d.complete(typed, textBeforeWord.takeLast(300), max, isStale = { completionRequest.get() != id })
-            if (out.isNotEmpty()) log(String.format(Locale.ROOT, "complete len=%d ms=%.1f", typed.length, (System.nanoTime() - t0) / 1e6))
+            val out = d.complete(typed, textBeforeWord.takeLast(300), max, isStale = { suggestionRequest.get() != ticket })
+            if (out.isNotEmpty()) {
+                // scored: words the language model had to score (0: all known from earlier keystrokes of this word)
+                log(String.format(Locale.ROOT, "complete len=%d scored=%d ms=%.1f", typed.length, d.lastCompletionScored, (System.nanoTime() - t0) / 1e6))
+            }
             out
         } catch (e: Throwable) {
             log("complete failed: $e")
+            emptyList()
+        }
+    }
+
+    // ------------------------------------------------------------------ next-word prediction
+
+    /** The last prediction, so that repeated requests for the same text do not run the model again. */
+    @Volatile
+    private var lastPrediction: Pair<String, List<String>>? = null
+
+    /**
+     * The most likely next words after [textBefore], best first. Runs the language model: call off the
+     * main thread. Empty when the decoder is not loaded, the model bundle has no next-token output, the
+     * request was overtaken by a newer one or a swipe, or on any failure.
+     */
+    fun predictNext(textBefore: String, max: Int): List<String> {
+        val d = decoder ?: return emptyList()
+        val text = textBefore.takeLast(300)
+        lastPrediction?.let { if (it.first == text) return it.second.take(max) }
+        val ticket = suggestionRequest.incrementAndGet()
+        return try {
+            refreshUserWordsIfStale(d)
+            val t0 = System.nanoTime()
+            val out = d.predictNext(text, max, isStale = { suggestionRequest.get() != ticket })
+            if (out.isNotEmpty()) {
+                lastPrediction = text to out
+                log(String.format(Locale.ROOT, "predict ms=%.1f", (System.nanoTime() - t0) / 1e6))
+            }
+            out
+        } catch (e: Throwable) {
+            log("predict failed: $e")
             emptyList()
         }
     }
@@ -348,6 +483,7 @@ object NeuralGlide {
      */
     fun decode(gesture: Gesture, textBeforeCursor: String, maxWords: Int): List<Candidate>? {
         val d = decoder ?: return null
+        suggestionRequest.incrementAndGet() // a pending completion or prediction must not compete with the swipe
         try {
             refreshUserWordsIfStale(d)
         } catch (e: Throwable) {
