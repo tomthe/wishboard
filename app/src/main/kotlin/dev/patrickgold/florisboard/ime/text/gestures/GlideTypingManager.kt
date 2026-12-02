@@ -88,7 +88,8 @@ class GlideTypingManager(context: Context) : GlideTypingGesture.Listener {
                 val cands = NeuralGlide.decode(neuralGesture, textBefore, LOGGED_CANDIDATES)
                 val words = cands?.take(MAX_SUGGESTION_COUNT)?.map { it.word }
                 // a compound swiped in two goes: offer the joined form ("Flaschen" + "pfand")
-                val join = words?.let { NeuralGlide.joinedForm(textBefore, it.first()) }
+                // (the decoder already scored the swiped word after this text: reuse that score)
+                val join = cands?.let { NeuralGlide.joinedForm(textBefore, it.first().word, it.first().lm) }
                 withContext(Dispatchers.Main) {
                     if (words == null) {
                         logSwipe(neuralGesture, textBefore, null, null, null)

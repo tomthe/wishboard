@@ -72,4 +72,27 @@ class NextWordTest {
         // a stale request does not run the model
         assertTrue(decoder.predictNext("Vielen", 8, isStale = { true }).isEmpty())
     }
+
+    @Test
+    fun compoundCheckReusesTheDecodersScore() {
+        if (!modelFilesPresent()) return
+        val env = OrtEnvironment.getEnvironment()
+        val tokenizer = BpeTokenizer.load(File(assets, "tokenizer.txt").readText(Charsets.UTF_8))
+        val lm = OrtLanguageModel(env, File(assets, "lm.onnx").readBytes(), 1)
+        val decoder = SwipeDecoder(
+            OrtEncoder(env, File(assets, "encoder.onnx").readBytes(), 1),
+            lm,
+            LexiconTrie.load(File(assets, "lexicon.bin").readBytes()),
+            tokenizer,
+        )
+        // the decoder scores the swiped word in a batch with the other candidates, padded to the longest
+        val text = "Bring bitte das Flaschen"
+        val ctx = tokenizer.contextIds(text, decoder.maxContext)
+        val batch = listOf("pfand", "Pfand", "pfandflaschen", "pf", "Pfandautomat").map { tokenizer.encode(it) }
+        val inBatch = lm.scoreWords(ctx, batch)[0]
+        val alone = lm.scoreWords(ctx, listOf(tokenizer.encode("pfand")))[0]
+        assertTrue(abs(inBatch - alone) < 1e-3, "score in batch $inBatch vs alone $alone")
+        assertEquals(decoder.joinedForm(text, "pfand", 0.0), decoder.joinedForm(text, "pfand", 0.0, inBatch))
+        assertEquals("Flaschen" to "Flaschenpfand", decoder.joinedForm(text, "pfand", 0.0, inBatch))
+    }
 }

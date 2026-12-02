@@ -133,7 +133,6 @@ object NeuralGlide {
                 decoder = d
                 val ms = System.currentTimeMillis() - t0
                 log("loaded in $ms ms (threads: encoder ${ts.encoder}, lm ${ts.lm}, spinning ${ts.spinning})")
-                toast(app, "Swipe model loaded ($ms ms)")
                 try {
                     // swiping works already; prepare word completion and next-word prediction
                     val t1 = System.currentTimeMillis()
@@ -414,8 +413,23 @@ object NeuralGlide {
         }
     }
 
+    private val userWordsReloading = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    /**
+     * Re-reads the user words on a background thread if a word was learned or the last read is older than
+     * [USER_WORDS_REFRESH_MS] (they can be edited in the settings). Returns at once: the request that
+     * triggers it still uses the words read before, so the database is never read during a swipe.
+     */
     private fun refreshUserWordsIfStale(d: SwipeDecoder) {
-        if (userWordsDirty || System.currentTimeMillis() - userWordsLoaded > USER_WORDS_REFRESH_MS) loadUserWords(d)
+        if (!userWordsDirty && System.currentTimeMillis() - userWordsLoaded <= USER_WORDS_REFRESH_MS) return
+        if (!userWordsReloading.compareAndSet(false, true)) return
+        Thread({
+            try {
+                loadUserWords(d)
+            } finally {
+                userWordsReloading.set(false)
+            }
+        }, "swipe-neural-user-words").start()
     }
 
     /**
@@ -441,6 +455,8 @@ object NeuralGlide {
                     dao.update(existing.copy(freq = (existing.freq + PICK_FREQ_STEP).coerceAtMost(255)))
                 }
                 userWordsDirty = true
+                // read them again now, so the next swipe already knows the word
+                if (d != null) refreshUserWordsIfStale(d)
             } catch (e: Throwable) {
                 log("learn failed: $e")
             }
@@ -467,10 +483,10 @@ object NeuralGlide {
      * the word before the cursor and the joined form ("Flaschen" to "Flaschenpfand"). Runs the language
      * model: call off the main thread.
      */
-    fun joinedForm(textBeforeCursor: String, word: String): Pair<String, String>? {
+    fun joinedForm(textBeforeCursor: String, word: String, wordLm: Double? = null): Pair<String, String>? {
         val d = decoder ?: return null
         return try {
-            d.joinedForm(textBeforeCursor, word, JOIN_MIN_GAIN)
+            d.joinedForm(textBeforeCursor, word, JOIN_MIN_GAIN, wordLm)
         } catch (e: Throwable) {
             log("join failed: $e")
             null

@@ -1266,8 +1266,10 @@ class SwipeDecoder(
      * A compound swiped in two goes ("Flaschen", then "pfand"): if [textBeforeCursor] ends in a word and
      * [word] is the new swipe, returns that word and the joined form, when the language model finds the
      * joined form at least [minGain] more likely than the two words in a row (scripts: joinlm.py).
+     * [wordLm]: the language-model score of [word] after [textBeforeCursor] if already known (the
+     * decoder's [Candidate.lm] for this swipe), which saves one model run.
      */
-    fun joinedForm(textBeforeCursor: String, word: String, minGain: Double): Pair<String, String>? {
+    fun joinedForm(textBeforeCursor: String, word: String, minGain: Double, wordLm: Double? = null): Pair<String, String>? {
         if (word.length < 2 || !word.all { it.isLetter() } || word == word.uppercase(Locale.ROOT)) return null
         var i = textBeforeCursor.length
         while (i > 0 && textBeforeCursor[i - 1].isLetter()) i--
@@ -1277,8 +1279,8 @@ class SwipeDecoder(
         val before = textBeforeCursor.substring(0, i)
         val joined = prev + word.lowercase(Locale.ROOT)
         val s1 = lmScores(before, listOf(joined, prev))
-        val s2 = lmScores(textBeforeCursor, listOf(word))
-        val gain = s1[0] - (s1[1] + s2[0])
+        val s2 = wordLm ?: lmScores(textBeforeCursor, listOf(word))[0]
+        val gain = s1[0] - (s1[1] + s2)
         return if (gain >= minGain) prev to joined else null
     }
 }
