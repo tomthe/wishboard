@@ -36,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import dev.patrickgold.florisboard.BuildConfig
 import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.app.LocalNavController
 import dev.patrickgold.florisboard.app.Routes
@@ -78,7 +79,8 @@ fun LocalizationScreen() = FlorisScreen {
     val subtypeManager by context.subtypeManager()
     var chosenSubtypeToDelete: Subtype? by rememberSaveable(saver = SubtypeSaver) { mutableStateOf(null) }
 
-    floatingActionButton {
+    // [swipe-neural] an edition locked to German QWERTZ offers no other languages or layouts
+    if (!BuildConfig.LANGUAGE_LOCKED) floatingActionButton {
         ExtendedFloatingActionButton(
             icon = {
                 Icon(
@@ -97,6 +99,12 @@ fun LocalizationScreen() = FlorisScreen {
     }
 
     content {
+        if (BuildConfig.LANGUAGE_LOCKED) {
+            FlorisWarningCard(
+                modifier = Modifier.padding(all = 8.dp),
+                text = stringRes(R.string.swipe_language_locked_warning),
+            )
+        }
         ListPreference(
             prefs.localization.displayLanguageNamesIn,
             title = stringRes(R.string.settings__localization__display_language_names_in__label),
@@ -106,7 +114,7 @@ fun LocalizationScreen() = FlorisScreen {
             prefs.localization.displayKeyboardLabelsInSubtypeLanguage,
             title = stringRes(R.string.settings__localization__display_keyboard_labels_in_subtype_language),
         )
-        Preference(
+        if (!BuildConfig.LANGUAGE_LOCKED) Preference(
             title = stringRes(R.string.settings__localization__language_pack_title),
             summary = stringRes(R.string.settings__localization__language_pack_summary),
             onClick = {
@@ -140,7 +148,7 @@ fun LocalizationScreen() = FlorisScreen {
                             DisplayLanguageNamesIn.NATIVE_LOCALE -> subtype.primaryLocale.displayName(subtype.primaryLocale)
                         },
                         summary = summary,
-                        modifier = Modifier.combinedClickable(
+                        modifier = if (BuildConfig.LANGUAGE_LOCKED) Modifier else Modifier.combinedClickable(
                             onClick = {
                                 navController.navigate(
                                     Routes.Settings.SubtypeEdit(subtype.id)

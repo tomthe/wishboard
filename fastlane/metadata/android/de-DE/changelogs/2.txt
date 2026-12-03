@@ -1,0 +1,1 @@
+Sprachen & Layouts: nur noch Deutsch mit QWERTZ, mit einem Hinweis, dass die Erkennung keine anderen Sprachen oder Layouts kennt; andere Sprachen aus älteren Einstellungen werden entfernt.

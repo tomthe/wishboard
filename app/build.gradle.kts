@@ -83,6 +83,8 @@ android {
         buildConfigField("String", "BUILD_COMMIT_HASH", "\"${getGitCommitHash().get()}\"")
         buildConfigField("String", "FLADDONS_API_VERSION", "\"v~draft2\"")
         buildConfigField("String", "FLADDONS_STORE_URL", "\"beta.addons.florisboard.org\"")
+        // [swipe-neural] true in editions whose decoder only knows one language and layout (German QWERTZ)
+        buildConfigField("boolean", "LANGUAGE_LOCKED", "false")
 
         sourceSets {
             maybeCreate("main").apply {
@@ -105,6 +107,7 @@ android {
         create("german") {
             dimension = "edition"
             applicationId = "de.tomthe.wishboard.german"
+            buildConfigField("boolean", "LANGUAGE_LOCKED", "true")
         }
     }
 

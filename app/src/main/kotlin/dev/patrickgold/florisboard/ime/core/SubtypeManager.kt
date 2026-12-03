@@ -17,6 +17,7 @@
 package dev.patrickgold.florisboard.ime.core
 
 import android.content.Context
+import dev.patrickgold.florisboard.BuildConfig
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
 import dev.patrickgold.florisboard.ime.keyboard.CurrencySet
 import dev.patrickgold.florisboard.keyboardManager
@@ -43,6 +44,11 @@ val SubtypeJsonConfig = Json {
  * helper methods for the in-keyboard language switch process.
  */
 class SubtypeManager(context: Context) {
+    companion object {
+        /** [swipe-neural] the only characters layout of an edition with [BuildConfig.LANGUAGE_LOCKED] */
+        const val LOCKED_CHARACTERS = "org.florisboard.layouts:qwertz"
+    }
+
     private val prefs by FlorisPreferenceStore
     private val keyboardManager by context.keyboardManager()
     private val scope = CoroutineScope(Dispatchers.Default)
@@ -62,10 +68,17 @@ class SubtypeManager(context: Context) {
     init {
         prefs.localization.subtypes.asFlow().collectLatestIn(scope) { listRaw ->
             flogDebug { listRaw }
-            val list = if (listRaw.isNotBlank()) {
+            val decoded = if (listRaw.isNotBlank()) {
                 SubtypeJsonConfig.decodeFromString<List<Subtype>>(listRaw)
             } else {
                 emptyList()
+            }
+            // [swipe-neural] an edition locked to German QWERTZ drops any other language or layout (older
+            // settings, restored backups); the stored list changes, so this runs again with the filtered list
+            val list = if (BuildConfig.LANGUAGE_LOCKED) decoded.filter { isAllowedSubtype(it) } else decoded
+            if (list.size != decoded.size) {
+                persistNewSubtypeList(list)
+                return@collectLatestIn
             }
             subtypes = list
             evaluateActiveSubtype(list)
@@ -90,6 +103,15 @@ class SubtypeManager(context: Context) {
         } catch (e: Throwable) {
             flogDebug { "could not add the German default subtype: $e" }
         }
+    }
+
+    /**
+     * [swipe-neural] In an edition with [BuildConfig.LANGUAGE_LOCKED] the decoder only knows German on the plain
+     * 26-key QWERTZ layout, so only such subtypes are allowed.
+     */
+    fun isAllowedSubtype(subtype: Subtype): Boolean {
+        if (!BuildConfig.LANGUAGE_LOCKED) return true
+        return subtype.primaryLocale.language == "de" && subtype.layoutMap.characters.toString() == LOCKED_CHARACTERS
     }
 
     private fun persistNewSubtypeList(list: List<Subtype>) = scope.launch {
@@ -121,6 +143,7 @@ class SubtypeManager(context: Context) {
      *  that the subtype already exists.
      */
     fun addSubtype(subtype: Subtype): Boolean {
+        if (!isAllowedSubtype(subtype)) return false // [swipe-neural]
         val subtypeToAdd = subtype.copy(id = System.currentTimeMillis())
         val subtypeList = subtypes
         if (subtypeList.find { it.equalsExcludingId(subtype) } != null) {

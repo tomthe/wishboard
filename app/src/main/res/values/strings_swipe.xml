@@ -60,4 +60,6 @@
     <!-- about screen -->
     <string name="swipe_about_upstream_title">Based on FlorisBoard</string>
     <string name="swipe_about_upstream_summary">WishBoard is a fork of FlorisBoard by the FlorisBoard contributors (Apache 2.0)</string>
+    <!-- languages & layouts screen of an edition locked to German QWERTZ -->
+    <string name="swipe_language_locked_warning">WishBoard-German only works for German, on the QWERTZ layout without separate keys for ä, ö, ü and ß. Swipe over a, o, u or s: the decoder writes ä, ö, ü or ß where the word needs it. When tapping, long-press a, o, u or s. Other languages and layouts are switched off in this edition.</string>
 </resources>

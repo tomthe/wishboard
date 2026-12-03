@@ -1,0 +1,1 @@
+Languages & Layouts: only German QWERTZ is offered, with a notice that the decoder knows no other language or layout; other languages from older settings are removed.
