@@ -1,5 +1,24 @@
 # WishBoard
 
+This is an Android keyboard app, a fork of [FlorisBoard](https://github.com/florisboard/florisboard), but with much better glide-typing (or swipe typing or "wischen" in German) support for German.
+
+I couldn't find a good open-source glide-typing keyboard for Android, so I told Claude to create one for me. I provided several hundred human "swipes" and we also used the [Futo Dataset](https://swipe.futo.tech/). (BTW: Futo is also a great keyboard, but the German swiping is abysmal).
+Then we simulated a few million synthetic swipes of the 200 000 most common German words and trained a small language model to predict the correct word from the context. We also added support for compound words, which is very important in German. Many other keyboard apps lack that.
+The result is a really good! 
+
+The app has no internet permission, so it can not exfiltrate your data. If you want to contribute, you can opt-in to data collection and save it as a file and send it to me ... but a keyboard can collect very private data and I would actually advise against it. I mostly included this feature for myself.
+
+I might add other languages in the future.
+
+This repository contains the data creation and model training code. The [other repository](https://github.com/tomthe/wishboard) contains the actual app.
+
+Disclaimer: The code written on top of FlorisBoard is mostly AI-written!
+
+
+# AI-readme
+
+From here on, the readme is AI-written:
+
 A German-first swipe keyboard for Android: a fork of [FlorisBoard](https://github.com/florisboard/florisboard)
 (v0.6.0-alpha02) with FlorisBoard's swipe recognition replaced by neural models.
 
