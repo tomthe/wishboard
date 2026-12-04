@@ -4,6 +4,7 @@
     <!-- Einstellungen: Startseite -->
     <string name="swipe_home_group_typing">Tippen</string>
     <string name="swipe_home_localization_summary">Zwischen welchen Sprachen und Tastaturlayouts du wechselst</string>
+    <string name="swipe_home_localization_locked_summary">Deutsch mit QWERTZ (das einzige Layout dieser Ausgabe)</string>
     <string name="swipe_home_gestures_title">Wischen &amp; Gesten</string>
     <string name="swipe_home_gestures_summary">Wischtippen ein/aus, Spur, Wischgesten auf Leer- und Löschtaste</string>
     <string name="swipe_home_typing_title">Vorschläge &amp; Korrekturen</string>

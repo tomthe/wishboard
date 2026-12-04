@@ -49,6 +49,8 @@ android {
 
         ndk {
             //abiFilters += listOf("armeabi-v7a", "arm64-v8a")
+            // [swipe-neural] -PtargetAbi=<abi> (one APK per ABI): build the native library for that ABI only
+            (findProperty("targetAbi") as String?)?.takeIf { it.isNotBlank() }?.let { abiFilters += it }
         }
     }
 

@@ -32,6 +32,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import dev.patrickgold.florisboard.BuildConfig
 import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.app.LocalNavController
 import dev.patrickgold.florisboard.app.Routes
@@ -81,7 +82,7 @@ fun HomeScreen() = FlorisScreen {
             Preference(
                 icon = Icons.Default.Language,
                 title = stringRes(R.string.settings__localization__title),
-                summary = stringRes(R.string.swipe_home_localization_summary),
+                summary = stringRes(if (BuildConfig.LANGUAGE_LOCKED) R.string.swipe_home_localization_locked_summary else R.string.swipe_home_localization_summary),
                 onClick = { navController.navigate(Routes.Settings.Localization) },
             )
             Preference(

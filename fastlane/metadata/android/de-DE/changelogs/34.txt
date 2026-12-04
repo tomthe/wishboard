@@ -1,0 +1,1 @@
+Ein APK pro Prozessortyp, damit die Wischerkennung jetzt auch auf 32-Bit-ARM- und x86-Geräten läuft; native Bibliotheken werden komprimiert gespeichert (kleinerer Download). Screenshots für den Store.

@@ -4,6 +4,7 @@
     <!-- settings home -->
     <string name="swipe_home_group_typing">Typing</string>
     <string name="swipe_home_localization_summary">Which languages and keyboard layouts to switch between</string>
+    <string name="swipe_home_localization_locked_summary">German on QWERTZ (the only layout of this edition)</string>
     <string name="swipe_home_gestures_title">Swipe typing &amp; gestures</string>
     <string name="swipe_home_gestures_summary">Swipe typing on/off, trail, swipes on the space and delete keys</string>
     <string name="swipe_home_typing_title">Suggestions &amp; corrections</string>

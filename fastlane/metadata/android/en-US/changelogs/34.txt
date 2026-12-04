@@ -1,0 +1,1 @@
+One APK per processor type, so the swipe decoder now also runs on 32-bit ARM and x86 devices; native libraries are stored compressed (smaller download). Screenshots for the store.

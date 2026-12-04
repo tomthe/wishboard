@@ -32,6 +32,12 @@ val projectTargetSdk: String by project
 val projectCompileSdk: String by project
 val projectVersionCode: String by project
 val projectVersionName: String by project
+// [swipe-neural] one APK per ABI (as F-Droid recommends): -PtargetAbi=<abi> builds and packages only that ABI and
+// puts its digit at the end of the version code (10 * projectVersionCode + digit). Without it, a universal APK
+// with digit 0 is built, which ships ONNX Runtime for arm64 only (see packaging below).
+val targetAbi: String? = (findProperty("targetAbi") as String?)?.takeIf { it.isNotBlank() }
+val abiVersionDigit = mapOf("armeabi-v7a" to 1, "arm64-v8a" to 2, "x86" to 3, "x86_64" to 4)
+val versionCodeAbiDigit = targetAbi?.let { abiVersionDigit[it] ?: error("unknown targetAbi '$it', use one of ${abiVersionDigit.keys}") } ?: 0
 val projectVersionNameSuffix = projectVersionName.substringAfter("-", "").let { suffix ->
     if (suffix.isNotEmpty()) {
         "-$suffix"
@@ -75,10 +81,14 @@ android {
         applicationId = "de.tomthe.wishboard" // [swipe-neural] WishBoard, a fork: its own app id; each edition below sets its own
         minSdk = projectMinSdk.toInt()
         targetSdk = projectTargetSdk.toInt()
-        versionCode = projectVersionCode.toInt()
+        versionCode = projectVersionCode.toInt() * 10 + versionCodeAbiDigit // [swipe-neural]
         versionName = projectVersionName.substringBefore("-")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        if (targetAbi != null) {
+            ndk { abiFilters += targetAbi } // [swipe-neural]
+        }
 
         buildConfigField("String", "BUILD_COMMIT_HASH", "\"${getGitCommitHash().get()}\"")
         buildConfigField("String", "FLADDONS_API_VERSION", "\"v~draft2\"")
@@ -185,9 +195,15 @@ android {
 
     packaging {
         jniLibs {
-            // [swipe-neural] ship ONNX Runtime for phone CPUs only (saves ~80 MB); on x86 the swipe model
-            // then fails to load and FlorisBoard's own glide typing is used
-            excludes += listOf("lib/x86/libonnxruntime*.so", "lib/x86_64/libonnxruntime*.so", "lib/armeabi-v7a/libonnxruntime*.so")
+            // [swipe-neural] store native libraries compressed: ONNX Runtime shrinks from 33 MB to 12 MB in the APK
+            // (Android unpacks it at install time)
+            useLegacyPackaging = true
+            // [swipe-neural] a universal APK (no targetAbi) ships ONNX Runtime for arm64 only, to stay small; on
+            // other CPUs the swipe model then fails to load and FlorisBoard's own glide typing is used. The
+            // per-ABI APKs (-PtargetAbi=...) contain ONNX Runtime for their own ABI.
+            if (targetAbi == null) {
+                excludes += listOf("lib/x86/libonnxruntime*.so", "lib/x86_64/libonnxruntime*.so", "lib/armeabi-v7a/libonnxruntime*.so")
+            }
         }
     }
 
