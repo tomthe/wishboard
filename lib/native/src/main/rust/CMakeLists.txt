@@ -43,9 +43,22 @@ add_custom_target(
     setup_rust_target ALL
     COMMAND ${RUSTUP_EXECUTABLE} target add ${RUST_TARGET}
 )
+# [reproducible] Rust embeds source paths of crates (panic messages) into the library. Map the cargo
+# home and the repo root to fixed names, so the build does not depend on the user name or checkout path.
+# CARGO_ENCODED_RUSTFLAGS (0x1f-separated) reaches all crates, also dependencies, and allows spaces.
+if(DEFINED ENV{CARGO_HOME})
+    set(FL_CARGO_HOME "$ENV{CARGO_HOME}")
+else()
+    set(FL_CARGO_HOME "${USER_HOME}/.cargo")
+endif()
+get_filename_component(FL_REPO_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../../../.." ABSOLUTE)
+string(ASCII 31 FL_SEP)
+set(FL_RUSTFLAGS "--remap-path-prefix=${FL_CARGO_HOME}=/cargo${FL_SEP}--remap-path-prefix=${FL_REPO_ROOT}=/src")
+
 add_custom_target(
     fl_native_rust_build ALL
-    COMMAND ${CARGO_EXECUTABLE} rustc --release --locked --target ${RUST_TARGET} --
+    COMMAND ${CMAKE_COMMAND} -E env "CARGO_ENCODED_RUSTFLAGS=${FL_RUSTFLAGS}"
+        ${CARGO_EXECUTABLE} rustc --release --locked --target ${RUST_TARGET} --
         -C linker="${LLVM_TOOLCHAIN}/${ANDROID_TARGET}${CMAKE_ANDROID_API}-clang"
     DEPENDS setup_rust_target
     BYPRODUCTS ${FL_NATIVE_RUST_PATH}
