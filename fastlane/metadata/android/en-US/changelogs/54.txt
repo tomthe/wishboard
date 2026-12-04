@@ -1,0 +1,1 @@
+Reproducible build: the APKs on GitHub are signed by the developer and match the F-Droid build byte for byte.
