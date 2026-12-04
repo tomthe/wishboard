@@ -1,6 +1,6 @@
 WishBoard is a swipe keyboard that works well and is built for German. You swipe across plain QWERTZ keys, and it writes umlauts, ß, capital letters and long compound words correctly.
 
-All other open keyboards (for example FUTO and FlorisBoard) work quite well in English but very badly in German. WishBoard was trained on thousands of real swipes and millions of synthetic swipes of German words, and is now as good as or better than the closed-source alternatives from Google and Microsoft.
+All other open keyboards work quite well in English but very badly in German. WishBoard was trained on thousands of real swipes and millions of synthetic swipes of German words, and is now as good as or better than the closed-source alternatives from Google and Microsoft.
 
 Note: English works a little, too, but if you mainly write in English, I recommend the open alternatives.
 
