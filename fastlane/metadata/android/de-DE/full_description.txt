@@ -1,4 +1,8 @@
-WishBoard ist eine Wisch-Tastatur, die für Deutsch gebaut ist. Du wischst über ganz normale QWERTZ-Tasten, und sie schreibt Umlaute, ß, Großbuchstaben und lange zusammengesetzte Wörter richtig.
+WishBoard ist eine gut funktionierende Wisch-Tastatur, die für Deutsch gebaut ist. Man "swiped" über ganz normale QWERTZ-Tasten, und sie schreibt Umlaute, ß, Großbuchstaben und lange zusammengesetzte Wörter richtig.
+
+Alle anderen offenen Tastaturen funktionieren in Englisch ganz gut, aber in Deutsch sehr schlecht. WishBoard wurde mit tausenden echten swipes und Millionen synthetischer Swipes deutscher Wörter trainiert und ist nun gleich gut oder besser als die closed-source Alternativen von Google und Microsoft.
+
+Achtung: Englisch funktioniert zwar auch etwas, aber für vorrangiges Schreiben in Englisch empfehle ich die offenen Alternativen.
 
 <b>Wischen</b>
 <ul>
@@ -23,4 +27,4 @@ WishBoard ist eine Wisch-Tastatur, die für Deutsch gebaut ist. Du wischst über
 <b>Basiert auf FlorisBoard</b>
 WishBoard ist ein Fork der Open-Source-Tastatur FlorisBoard (Apache 2.0) und behält deren Funktionen: Designs, Zwischenablage-Verlauf, Emojis, Gesten, viele Layouts. Es ist ein unabhängiges Projekt und gehört nicht zum FlorisBoard-Team. Neu sind die Wischerkennung, die Wortergänzung und die deutschen Voreinstellungen; FlorisBoards eigene Vorschläge sind dort noch in Entwicklung, deshalb beruht diese Version auf einer Alpha-Version.
 
-Derzeit unterstützt die Wischerkennung Deutsch mit QWERTZ-Layout. Andere Sprachen nutzen FlorisBoards eingebautes Wischtippen.
+Die Wischerkennung kann nur Deutsch mit dem QWERTZ-Layout. Andere Sprachen und Layouts sind in dieser Ausgabe abgeschaltet.
