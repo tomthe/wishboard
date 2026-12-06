@@ -114,7 +114,15 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
         val typed = content.composingText
         if (typed.isEmpty()) return predictNextWord(content, maxCandidateCount)
         val before = content.textBeforeSelection.removeSuffix(typed)
-        val words = withContext(Dispatchers.Default) { NeuralGlide.complete(typed, before, maxCandidateCount) }
+        val words = withContext(Dispatchers.Default) {
+            val completions = NeuralGlide.complete(typed, before, maxCandidateCount)
+            // a word the word list does not know is offered as typed, first, so that tapping it adds it
+            // to the user dictionary (KeyboardManager.onWordPickedFromBar) and later completions know it
+            val offerTyped = typed.length >= 2 && typed.any { it.isLetter() } &&
+                typed.all { it.isLetter() || it == '-' || it == '\'' } &&
+                typed !in completions && !NeuralGlide.isListedWord(typed)
+            if (offerTyped) (listOf(typed) + completions).take(maxCandidateCount) else completions
+        }
         return words.map {
             WordSuggestionCandidate(
                 text = it,

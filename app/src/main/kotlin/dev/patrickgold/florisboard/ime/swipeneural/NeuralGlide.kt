@@ -353,6 +353,17 @@ object NeuralGlide {
         }
     }
 
+    /**
+     * Whether [word] is in the bundled word list, as typed or with its first letter or all letters in
+     * lower case (sentence starts, shift). User words do not count: tapping one makes it stronger.
+     */
+    fun isListedWord(word: String): Boolean {
+        val lex = decoder?.lexicon ?: return true
+        if (word.isEmpty() || lex.containsWord(word)) return true
+        val decap = word.substring(0, 1).lowercase(Locale.GERMAN) + word.substring(1)
+        return lex.containsWord(decap) || lex.containsWord(word.lowercase(Locale.GERMAN))
+    }
+
     // ------------------------------------------------------------------ next-word prediction
 
     /** The last prediction, so that repeated requests for the same text do not run the model again. */
