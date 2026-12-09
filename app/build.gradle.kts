@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import java.util.Properties
 import org.gradle.api.tasks.testing.logging.TestLogEvent
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
@@ -135,6 +136,25 @@ android {
         compose = true
     }
 
+    // [swipe-neural] release signing, only when a signing file is configured: the Gradle property
+    // wishboardSigningFile (e.g. in ~/.gradle/gradle.properties, outside the repo) or the environment variable
+    // WISHBOARD_SIGNING_FILE names a properties file with storeFile, storePassword, keyAlias and keyPassword.
+    // Without it release APKs stay unsigned (as F-Droid builds them).
+    val signingFile = ((findProperty("wishboardSigningFile") as String?) ?: System.getenv("WISHBOARD_SIGNING_FILE"))
+        ?.takeIf { it.isNotBlank() }?.let { file(it) }
+    if (signingFile != null) {
+        require(signingFile.isFile) { "signing file not found: $signingFile" }
+        val sp = Properties().apply { signingFile.inputStream().use { load(it) } }
+        signingConfigs {
+            create("release") {
+                storeFile = file(sp.getProperty("storeFile"))
+                storePassword = sp.getProperty("storePassword")
+                keyAlias = sp.getProperty("keyAlias")
+                keyPassword = sp.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         named("debug") {
             applicationIdSuffix = ".debug"
@@ -165,6 +185,7 @@ android {
 
         named("release") {
             versionNameSuffix = projectVersionNameSuffix
+            signingConfigs.findByName("release")?.let { signingConfig = it } // [swipe-neural]
 
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             isMinifyEnabled = true

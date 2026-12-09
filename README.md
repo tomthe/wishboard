@@ -59,7 +59,9 @@ them the app falls back to FlorisBoard's own glide typing, and the decoder unit 
 
 Standard FlorisBoard build (JDK 17, Android SDK, NDK r26b, CMake 4.0.2, Rust 1.83 for the native library):
 `./fetch-model.sh`, then `./gradlew assembleGermanDebug` (APK in `app/build/outputs/apk/german/debug/`), or
-`assembleGermanRelease` for an unsigned release APK. Unit tests: `./gradlew testGermanDebugUnitTest`.
+`assembleGermanRelease` for a release APK: unsigned, unless the Gradle property `wishboardSigningFile` (e.g. in
+`~/.gradle/gradle.properties`) or the environment variable `WISHBOARD_SIGNING_FILE` names a properties file with
+`storeFile`, `storePassword`, `keyAlias` and `keyPassword`; then it is signed with that key. Unit tests: `./gradlew testGermanDebugUnitTest`.
 `wishboard-research/tools/build_apk.sh` wraps this with the toolchain paths of one machine (configured in
 `tools/local.env`).
 
